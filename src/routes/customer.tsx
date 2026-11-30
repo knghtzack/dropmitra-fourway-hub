@@ -5,6 +5,7 @@ import { Camera, User, LogOut, Clock, CheckCircle2, Minus, Plus, Search, Shoppin
 import { Logo, Shell } from "@/components/dm/Shell";
 import { BottomMenu, type BottomTab } from "@/components/dm/BottomMenu";
 import { productImages } from "@/lib/productImages";
+import { PromoBanners, FlashDeals } from "@/components/dm/Promos";
 import { MapPicker, locateMe, type Pin } from "@/components/dm/MapPicker";
 import { VoiceRecorder } from "@/components/dm/VoiceRecorder";
 import { PhoneInput } from "@/components/dm/PhoneInput";
@@ -152,6 +153,8 @@ function CustomerPage() {
 
       {view === "home" && (
         <>
+      <PromoBanners tab={tab} onPick={(t) => { setTab(t); setShopSel(null); setCat(null); }} />
+      <FlashDeals products={state.products.filter((p) => shopOf(p.shopId)?.type === tab && shopOf(p.shopId)?.open)} onOpen={setDetail} qty={qty} setQty={setQty} />
       <h2 className="mt-5 font-display text-xl font-bold">{tab === "food" ? tr("भोजनालय", "Restaurants") : tr("किराना दुकानें", "Grocery Shops")}</h2>
       <div className="mt-2 flex gap-2 overflow-x-auto pb-1">
         {state.shops.filter((sh) => sh.type === tab).map((sh) => (
