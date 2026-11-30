@@ -344,9 +344,11 @@ function Checkout({ open, onOpenChange, cart, setQty, zoneId, here, onPlaced }: 
   };
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent className="w-full overflow-x-hidden overflow-y-auto sm:max-w-md">
-        <SheetHeader><SheetTitle className="font-display text-2xl">{tr("आपका थैला", "Your Cart")}</SheetTitle></SheetHeader>
-        <div className="space-y-4 px-4">
+      <SheetContent className="flex w-full flex-col gap-0 overflow-hidden p-0 sm:max-w-md">
+        <SheetHeader className="shrink-0 border-b px-4 py-3">
+          <SheetTitle className="font-display text-2xl">{tr("आपका थैला", "Your Cart")}</SheetTitle>
+        </SheetHeader>
+        <div className="min-h-0 flex-1 space-y-4 overflow-x-hidden overflow-y-auto px-4 pb-4">
           {shopGroups.map(({ sh, items }) => (
             <section key={sh.id} className="rounded-xl border bg-card">
               <div className="flex items-center gap-2 border-b px-3 py-2 text-sm font-bold"><Store className="size-4 text-primary" /><span className="min-w-0 truncate">{tx(sh.name)}</span><span className="ml-auto shrink-0 text-xs font-normal text-muted-foreground">{sh.type === "food" ? tr("खाना", "Food") : tr("राशन", "Grocery")}</span></div>
@@ -406,13 +408,13 @@ function Checkout({ open, onOpenChange, cart, setQty, zoneId, here, onPlaced }: 
               );
             })}
           </div>
-          <div className="sticky bottom-0 -mx-4 border-t bg-background/95 px-4 py-3 backdrop-blur-sm">
+          <p className="flex items-center gap-1 text-xs text-muted-foreground"><CheckCircle2 className="size-3" /> {tr("नमूना: अभी यूपीआई से असली पैसा नहीं कटता।", "Demo: no real UPI payment is taken.")}</p>
+        </div>
+        <div className="shrink-0 border-t bg-background px-4 pt-3 shadow-[0_-6px_16px_rgba(0,0,0,0.08)]" style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))" }}>
           <Button className="h-auto min-h-12 w-full whitespace-normal py-2 text-base leading-tight sm:text-lg" disabled={!valid} onClick={place}>
             {mode === "GROCERY_COD" ? tr("ऑर्डर करें", "Place order") : lang === "en" ? <>Pay {rupee(qt.grandTotal - codToCollect(qt, mode))} with PhonePe / GPay / Paytm</> : <>फ़ोनपे / जीपे / पेटीएम से {rupee(qt.grandTotal - codToCollect(qt, mode))} भरें</>}
           </Button>
           {!valid && <p className="mt-1 text-center text-xs text-muted-foreground">{qt.groceryBelowMov ? tr("राशन का कम से कम ऑर्डर पूरा करें", "Complete the minimum grocery order") : tr("नाम, मोबाइल और घर की पहचान भरें", "Fill in name, mobile and landmark")}</p>}
-          </div>
-          <p className="flex items-center gap-1 text-xs text-muted-foreground"><CheckCircle2 className="size-3" /> {tr("नमूना: अभी यूपीआई से असली पैसा नहीं कटता।", "Demo: no real UPI payment is taken.")}</p>
         </div>
       </SheetContent>
     </Sheet>
