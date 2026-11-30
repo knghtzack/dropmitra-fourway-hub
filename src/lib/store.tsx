@@ -1,0 +1,172 @@
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
+import { codToCollect, quote, type PaymentMode, type OrderType, type ShopType, type Zone } from "./pricing";
+
+export interface Shop { id: string; name: string; type: ShopType; address: string; open: boolean; phone: string }
+export interface Product {
+  id: string; shopId: string; category: string; name: string; tags: string;
+  basePrice: number; appPrice: number; mrp: number; veg: boolean; inStock: boolean; bestseller?: boolean;
+}
+export type OrderStatus =
+  | "AWAITING_PARTNER_CONFIRM" | "LOCKED_PREPARING" | "READY_FOR_PICKUP"
+  | "OUT_FOR_DELIVERY" | "DELIVERED" | "REJECTED_BY_PARTNER" | "CANCELLED";
+export type SubStatus = "PENDING" | "ACCEPTED" | "READY" | "PICKED" | "REJECTED";
+export interface OrderItem { productId: string; shopId: string; name: string; qty: number; base: number; app: number }
+export interface Order {
+  id: string; number: number; customerName: string; phone: string; zoneId: string; type: OrderType;
+  landmark: string; voiceNote?: string; customNote?: string; items: OrderItem[];
+  sub: Record<string, { status: SubStatus; prepMins?: number }>;
+  itemsTotal: number; partnerTotal: number; fee: number; deliveryFee: number; grandTotal: number;
+  riderPayout: number; profit: number; payment: PaymentMode; prepaid: number; cod: number;
+  status: OrderStatus; riderAssigned: boolean; createdAt: number; deliveredAt?: number;
+}
+export interface Parchi { id: string; customerName: string; phone: string; zoneId: string; image: string; status: "NEW" | "BILLED"; createdAt: number; note?: string }
+export interface Settlement { id: string; kind: "partner_payout" | "rider_cash_handover"; entity: string; amount: number; at: number }
+
+export interface DMState {
+  zones: Zone[]; shops: Shop[]; products: Product[]; orders: Order[]; parchis: Parchi[];
+  settlements: Settlement[]; rainSurge: boolean; riderOnDuty: boolean; codLimit: number;
+  broadcasts: { text: string; at: number }[]; nextNumber: number;
+}
+
+const p = (id: string, shopId: string, category: string, name: string, tags: string, base: number, app: number, mrp: number, veg = true, bestseller = false): Product =>
+  ({ id, shopId, category, name, tags, basePrice: base, appPrice: app, mrp, veg, inStock: true, bestseller });
+
+export const seed = (): DMState => ({
+  zones: [
+    { id: "z1", name: "Main Bazar", deliveryFee: 25, riderPayout: 25, mins: 25, serviceable: true },
+    { id: "z2", name: "Station Road", deliveryFee: 25, riderPayout: 25, mins: 30, serviceable: true },
+    { id: "z3", name: "Block Chowk", deliveryFee: 25, riderPayout: 25, mins: 30, serviceable: true },
+    { id: "z4", name: "Nawab Chowk", deliveryFee: 40, riderPayout: 38, mins: 35, serviceable: true },
+    { id: "z5", name: "Barmasia", deliveryFee: 40, riderPayout: 38, mins: 40, serviceable: true },
+  ],
+  shops: [
+    { id: "s1", name: "Sharma Bhojnalaya", type: "food", address: "Main Bazar", open: true, phone: "9000000001" },
+    { id: "s2", name: "Raju Chinese Corner", type: "food", address: "Station Road", open: true, phone: "9000000002" },
+    { id: "s3", name: "Gupta Kirana Store", type: "grocery", address: "Block Chowk", open: true, phone: "9000000003" },
+  ],
+  products: [
+    p("p1", "s1", "Thali", "Veg Thali (Dal, Chawal, Sabzi, 4 Roti)", "thali khana", 100, 120, 140, true, true),
+    p("p2", "s1", "Thali", "Chicken Thali", "chicken murga", 150, 180, 210, false, true),
+    p("p3", "s1", "Nashta", "Litti Chokha (4 pc)", "litti", 50, 60, 70),
+    p("p4", "s1", "Nashta", "Samosa (2 pc)", "samosa", 20, 25, 30),
+    p("p5", "s2", "Chinese", "Veg Chowmein", "chowmin noodles", 60, 72, 85, true, true),
+    p("p6", "s2", "Chinese", "Chilli Chicken", "chilli chicken", 120, 145, 170, false),
+    p("p7", "s2", "Chinese", "Egg Roll", "anda roll egg", 40, 50, 60, false, true),
+    p("p8", "s3", "Aata & Chawal", "Aashirvaad Aata 5kg", "aata atta gehu", 245, 265, 290),
+    p("p9", "s3", "Aata & Chawal", "Sona Masoori Chawal 5kg", "chawal rice", 300, 325, 360),
+    p("p10", "s3", "Masala", "Haldi Powder 200g", "haldi turmeric", 38, 45, 52),
+    p("p11", "s3", "Masala", "Dhaniya Powder 200g", "dhaniya coriander", 36, 42, 50),
+    p("p12", "s3", "Daily Need", "Chini 1kg", "chini cheeni sugar", 44, 48, 52),
+    p("p13", "s3", "Daily Need", "Surf Excel 1kg", "surf detergent sabun", 120, 130, 145),
+    p("p14", "s3", "Biscuit & Snacks", "Parle-G (Family Pack)", "biscuit parle", 45, 50, 55),
+    p("p15", "s3", "Daily Need", "Odomos Cream", "odomos machhar", 75, 82, 90),
+  ],
+  orders: [], parchis: [], settlements: [], broadcasts: [],
+  rainSurge: false, riderOnDuty: true, codLimit: 3000, nextNumber: 1001,
+});
+
+const KEY = "dropmitra-demo-v1";
+const uid = () => Math.random().toString(36).slice(2, 10);
+
+export interface CartLine { productId: string; qty: number }
+export interface PlaceInput { cart: CartLine[]; zoneId: string; customerName: string; phone: string; landmark: string; voiceNote?: string; customNote?: string; payment: PaymentMode }
+
+function derive(o: Order): OrderStatus {
+  if (o.status === "DELIVERED" || o.status === "OUT_FOR_DELIVERY" || o.status === "CANCELLED") return o.status;
+  const subs = Object.values(o.sub);
+  if (subs.some((s) => s.status === "REJECTED")) return "REJECTED_BY_PARTNER";
+  if (subs.every((s) => s.status === "READY" || s.status === "PICKED")) return "READY_FOR_PICKUP";
+  if (subs.every((s) => s.status !== "PENDING")) return "LOCKED_PREPARING";
+  return "AWAITING_PARTNER_CONFIRM";
+}
+
+function useDMStore() {
+  const [state, setState] = useState<DMState>(seed);
+  const [loaded, setLoaded] = useState(false);
+  useEffect(() => {
+    const raw = localStorage.getItem(KEY);
+    if (raw) try { setState(JSON.parse(raw) as DMState); } catch { /* keep seed */ }
+    setLoaded(true);
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === KEY && e.newValue) setState(JSON.parse(e.newValue) as DMState);
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, []);
+  useEffect(() => {
+    if (!loaded) return;
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* quota */ }
+  }, [state, loaded]);
+
+  const update = useCallback((fn: (s: DMState) => DMState) => setState(fn), []);
+  const updOrder = useCallback((id: string, fn: (o: Order) => Order) =>
+    setState((s) => ({ ...s, orders: s.orders.map((o) => (o.id === id ? (() => { const n = fn(o); return { ...n, status: derive(n) }; })() : o)) })), []);
+
+  const actions = {
+    reset: () => setState(seed()),
+    placeOrder: (inp: PlaceInput): number | null => {
+      let num: number | null = null;
+      setState((s) => {
+        const zone = s.zones.find((z) => z.id === inp.zoneId);
+        const items: OrderItem[] = inp.cart.flatMap((c) => {
+          const pr = s.products.find((x) => x.id === c.productId);
+          return pr ? [{ productId: pr.id, shopId: pr.shopId, name: pr.name, qty: c.qty, base: pr.basePrice, app: pr.appPrice }] : [];
+        });
+        const lines = items.map((i) => ({ shopType: s.shops.find((sh) => sh.id === i.shopId)?.type ?? "grocery", qty: i.qty, basePrice: i.base, appPrice: i.app }));
+        const q = zone && quote(lines, zone, s.rainSurge);
+        if (!q) return s;
+        const cod = codToCollect(q, inp.payment);
+        num = s.nextNumber;
+        const order: Order = {
+          id: uid(), number: s.nextNumber, customerName: inp.customerName, phone: inp.phone, zoneId: inp.zoneId, type: q.type,
+          landmark: inp.landmark, items, sub: Object.fromEntries([...new Set(items.map((i) => i.shopId))].map((id) => [id, { status: "PENDING" as SubStatus }])),
+          itemsTotal: q.itemsTotal, partnerTotal: q.partnerTotal, fee: q.fee, deliveryFee: q.deliveryFee, grandTotal: q.grandTotal,
+          riderPayout: q.riderPayout, profit: q.profit, payment: inp.payment, prepaid: q.grandTotal - cod, cod,
+          status: "AWAITING_PARTNER_CONFIRM", riderAssigned: false, createdAt: Date.now(),
+          ...(inp.voiceNote ? { voiceNote: inp.voiceNote } : {}), ...(inp.customNote ? { customNote: inp.customNote } : {}),
+        };
+        return { ...s, orders: [order, ...s.orders], nextNumber: s.nextNumber + 1 };
+      });
+      return num;
+    },
+    cancelOrder: (id: string) => updOrder(id, (o) => (o.status === "AWAITING_PARTNER_CONFIRM" ? { ...o, status: "CANCELLED" } : o)),
+    partnerAccept: (id: string, shopId: string, prepMins: number) => updOrder(id, (o) => ({ ...o, sub: { ...o.sub, [shopId]: { status: "ACCEPTED", prepMins } } })),
+    partnerReject: (id: string, shopId: string) => updOrder(id, (o) => ({ ...o, sub: { ...o.sub, [shopId]: { status: "REJECTED" } } })),
+    partnerReady: (id: string, shopId: string) => updOrder(id, (o) => ({ ...o, sub: { ...o.sub, [shopId]: { ...o.sub[shopId], status: "READY" } } })),
+    forceAccept: (id: string) => updOrder(id, (o) => ({ ...o, riderAssigned: true, sub: Object.fromEntries(Object.entries(o.sub).map(([k, v]) => [k, v.status === "PENDING" || v.status === "REJECTED" ? { status: "ACCEPTED" as SubStatus, prepMins: 25 } : v])) })),
+    assignRider: (id: string) => updOrder(id, (o) => ({ ...o, riderAssigned: true })),
+    refund: (id: string) => updOrder(id, (o) => ({ ...o, status: "CANCELLED", sub: Object.fromEntries(Object.keys(o.sub).map((k) => [k, { status: "REJECTED" as SubStatus }])) })),
+    riderPick: (id: string, shopId: string) => updOrder(id, (o) => {
+      const sub = { ...o.sub, [shopId]: { ...o.sub[shopId], status: "PICKED" as SubStatus } };
+      const all = Object.values(sub).every((v) => v.status === "PICKED");
+      return { ...o, riderAssigned: true, sub, status: all ? "OUT_FOR_DELIVERY" : o.status };
+    }),
+    riderDeliver: (id: string) => updOrder(id, (o) => ({ ...o, status: "DELIVERED", deliveredAt: Date.now() })),
+  };
+  return { state, update, actions, loaded };
+}
+
+type Ctx = ReturnType<typeof useDMStore>;
+const DMContext = createContext<Ctx | null>(null);
+export function DMProvider({ children }: { children: ReactNode }) {
+  const v = useDMStore();
+  return <DMContext.Provider value={v}>{children}</DMContext.Provider>;
+}
+export function useDM() {
+  const c = useContext(DMContext);
+  if (!c) throw new Error("useDM outside DMProvider");
+  return c;
+}
+
+export const statusLabel: Record<OrderStatus, string> = {
+  AWAITING_PARTNER_CONFIRM: "Dukaan ke confirm ka intezaar",
+  LOCKED_PREPARING: "Ban raha hai / Pack ho raha hai",
+  READY_FOR_PICKUP: "Rider ke liye taiyaar",
+  OUT_FOR_DELIVERY: "Rider raste mein hai",
+  DELIVERED: "Deliver ho gaya",
+  REJECTED_BY_PARTNER: "Dukaan ne mana kiya — Admin call karega",
+  CANCELLED: "Cancel / Refund",
+};
+export const paymentLabel: Record<PaymentMode, string> = {
+  UPI_PREPAID: "UPI Prepaid", GROCERY_COD: "Cash on Delivery", SPLIT_UPI_COD: "Khana UPI + Rashan Cash",
+};

@@ -1,0 +1,30 @@
+import { describe, expect, it } from "vitest";
+import { allowedPayments, codToCollect, quote, riderDailyBonus, type Zone } from "@/lib/pricing";
+
+const z1: Zone = { id: "a", name: "Main Bazar", deliveryFee: 25, riderPayout: 25, mins: 30, serviceable: true };
+const z2: Zone = { id: "b", name: "Barmasia", deliveryFee: 40, riderPayout: 38, mins: 40, serviceable: true };
+const food = (app: number, base: number) => ({ shopType: "food" as const, qty: 1, appPrice: app, basePrice: base });
+const groc = (app: number, base: number) => ({ shopType: "grocery" as const, qty: 1, appPrice: app, basePrice: base });
+
+describe("pricing", () => {
+  it("food-only allows only UPI", () => expect(allowedPayments("food_only")).toEqual(["UPI_PREPAID"]));
+  it("grocery allows COD", () => expect(allowedPayments("grocery_only")).toContain("GROCERY_COD"));
+  it("food below ₹120 gets ₹15 small cart fee", () => expect(quote([food(85, 70)], z1, false)!.fee).toBe(15));
+  it("₹200+ orders pay ₹10 handling", () => expect(quote([food(240, 200)], z1, false)!.fee).toBe(10));
+  it("normal orders pay ₹5 handling", () => expect(quote([food(150, 125)], z1, false)!.fee).toBe(5));
+  it("zone 2 delivery fee ₹40, rider ₹38", () => {
+    const q = quote([food(150, 125)], z2, false)!;
+    expect([q.deliveryFee, q.riderPayout]).toEqual([40, 38]);
+  });
+  it("combined order: ₹35 fee, rider ₹25+₹10", () => {
+    const q = quote([food(200, 170), groc(300, 260)], z1, false)!;
+    expect([q.type, q.deliveryFee, q.riderPayout]).toEqual(["combined", 35, 35]);
+  });
+  it("rain surge adds ₹15", () => expect(quote([food(150, 125)], z1, true)!.deliveryFee).toBe(40));
+  it("grocery under ₹150 is blocked", () => expect(quote([groc(100, 90)], z1, false)!.groceryBelowMov).toBe(true));
+  it("split COD excludes food amount", () => {
+    const q = quote([food(200, 170), groc(300, 260)], z1, false)!;
+    expect(codToCollect(q, "SPLIT_UPI_COD")).toBe(q.grandTotal - 200);
+  });
+  it("rider bonus tiers", () => expect([7, 8, 12, 15].map(riderDailyBonus)).toEqual([0, 20, 40, 60]));
+});

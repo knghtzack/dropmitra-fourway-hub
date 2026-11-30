@@ -1,0 +1,230 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useMemo, useState } from "react";
+import { toast } from "sonner";
+import { Camera, CheckCircle2, Minus, Plus, Search, ShoppingCart } from "lucide-react";
+import { Shell } from "@/components/dm/Shell";
+import { VoiceRecorder } from "@/components/dm/VoiceRecorder";
+import { useDM, statusLabel, paymentLabel, type CartLine, type Order } from "@/lib/store";
+import { allowedPayments, codToCollect, FOOD_MOV, GROCERY_MOV, quote, rupee, type PaymentMode } from "@/lib/pricing";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import { Badge } from "@/components/ui/badge";
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { cn } from "@/lib/utils";
+
+export const Route = createFileRoute("/customer")({
+  head: () => ({
+    meta: [
+      { title: "DropMitra — Khana aur Rashan mangwaiye" },
+      { name: "description", content: "Mohalla chuniye, khana ya kirana cart mein daaliye, UPI ya cash se mangwaiye." },
+      { property: "og:title", content: "DropMitra Customer App" },
+      { property: "og:description", content: "Garma-garam khana aur ghar ka rashan, ek hi cart mein." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
+  component: CustomerPage,
+});
+
+function CustomerPage() {
+  const { state, actions, update } = useDM();
+  const [zoneId, setZoneId] = useState("z1");
+  const [tab, setTab] = useState<"food" | "grocery">("food");
+  const [vegOnly, setVegOnly] = useState(false);
+  const [q, setQ] = useState("");
+  const [cart, setCart] = useState<CartLine[]>([]);
+  const [open, setOpen] = useState(false);
+  const [myOrders, setMyOrders] = useState<number[]>([]);
+  const zone = state.zones.find((z) => z.id === zoneId) ?? state.zones[0]!;
+  const shopOf = (id: string) => state.shops.find((s) => s.id === id);
+
+  const list = state.products.filter((p) => {
+    const sh = shopOf(p.shopId);
+    if (!sh || sh.type !== tab) return false;
+    if (vegOnly && !p.veg) return false;
+    const t = q.trim().toLowerCase();
+    return !t || `${p.name} ${p.tags} ${p.category}`.toLowerCase().includes(t);
+  });
+  const qty = (id: string) => cart.find((c) => c.productId === id)?.qty ?? 0;
+  const setQty = (id: string, n: number) =>
+    setCart((c) => (n <= 0 ? c.filter((x) => x.productId !== id) : c.some((x) => x.productId === id) ? c.map((x) => (x.productId === id ? { ...x, qty: n } : x)) : [...c, { productId: id, qty: n }]));
+  const count = cart.reduce((s, c) => s + c.qty, 0);
+
+  const parchiUpload = (f: File | undefined) => {
+    if (!f) return;
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement("canvas"); const k = Math.min(1, 800 / img.width);
+      c.width = img.width * k; c.height = img.height * k; c.getContext("2d")?.drawImage(img, 0, 0, c.width, c.height);
+      const image = c.toDataURL("image/jpeg", 0.7);
+      update((s) => ({ ...s, parchis: [{ id: Math.random().toString(36).slice(2), customerName: "Customer", phone: "", zoneId, image, status: "NEW", createdAt: Date.now() }, ...s.parchis] }));
+      toast.success("Parchi mil gayi! Admin bill bana kar aapko bhejega.");
+    };
+    img.src = URL.createObjectURL(f);
+  };
+
+  const tracked = state.orders.filter((o) => myOrders.includes(o.number));
+
+  return (
+    <Shell right={
+      <div className="mx-auto flex max-w-3xl items-center gap-2 px-4 pb-2 text-sm">
+        <span className="text-muted-foreground">Deliver karein:</span>
+        <select aria-label="Mohalla" value={zoneId} onChange={(e) => setZoneId(e.target.value)} className="rounded-md border bg-background px-2 py-1 font-semibold">
+          {state.zones.filter((z) => z.serviceable).map((z) => <option key={z.id} value={z.id}>{z.name}</option>)}
+        </select>
+        <span className="ml-auto text-muted-foreground">{zone.mins}–{zone.mins + 10} min · {rupee(zone.deliveryFee + (state.rainSurge ? 15 : 0))}</span>
+      </div>
+    }>
+      {state.rainSurge && <div className="mb-3 rounded-lg bg-warning-soft px-3 py-2 text-sm">🌧️ Baarish chal rahi hai — delivery fee mein +₹15 jud gaya hai.</div>}
+      {state.broadcasts[0] && <div className="mb-3 rounded-lg bg-secondary px-3 py-2 text-sm">📢 {state.broadcasts[0].text}</div>}
+
+      {tracked.map((o) => <Tracker key={o.id} order={o} onCancel={() => actions.cancelOrder(o.id)} />)}
+
+      <div className="grid grid-cols-2 gap-2 rounded-2xl bg-muted p-1">
+        {(["food", "grocery"] as const).map((t) => (
+          <button key={t} onClick={() => setTab(t)} className={cn("rounded-xl py-3 font-display text-lg font-bold", tab === t ? "bg-card shadow-pop" : "text-muted-foreground")}>
+            {t === "food" ? "🍔 Garma-Garam Khana" : "🛒 Ghar Ka Rashan"}
+          </button>
+        ))}
+      </div>
+
+      <div className="mt-4 flex items-center gap-3">
+        <div className="relative flex-1">
+          <Search className="absolute left-3 top-2.5 size-4 text-muted-foreground" />
+          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={tab === "food" ? "Thali, chowmein, litti…" : "aata, haldi, chini, surf…"} className="pl-9" />
+        </div>
+        {tab === "food" && <label className="flex items-center gap-2 text-sm"><Switch checked={vegOnly} onCheckedChange={setVegOnly} /> Sirf Veg</label>}
+      </div>
+
+      {tab === "grocery" && (
+        <label className="mt-3 flex cursor-pointer items-center gap-3 rounded-xl border-2 border-dashed border-primary/50 bg-secondary p-3">
+          <Camera className="size-6 text-primary" />
+          <div><div className="font-semibold">Parchi Upload kijiye</div><div className="text-sm text-muted-foreground">Kagaz par likhi list ka photo bhejiye — hum bill bana denge.</div></div>
+          <input type="file" accept="image/*" className="hidden" onChange={(e) => parchiUpload(e.target.files?.[0])} />
+        </label>
+      )}
+
+      <div className="mt-4 space-y-2 pb-24">
+        {list.length === 0 && <p className="py-8 text-center text-muted-foreground">Kuch nahi mila. Doosra naam try kijiye.</p>}
+        {list.map((p) => {
+          const sh = shopOf(p.shopId);
+          const off = !p.inStock || !sh?.open;
+          return (
+            <div key={p.id} data-testid={`product-${p.id}`} className={cn("grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-xl border bg-card p-3", off && "opacity-50")}>
+              <div className="min-w-0">
+                <div className="flex items-center gap-2">
+                  <span className={cn("size-3 shrink-0 rounded-sm border-2", p.veg ? "border-success" : "border-destructive")} />
+                  <span className="truncate font-semibold">{p.name}</span>
+                  {p.bestseller && <Badge variant="secondary">Bestseller</Badge>}
+                </div>
+                <div className="text-sm text-muted-foreground">{sh?.name} · {p.category}</div>
+                <div className="mt-1"><b>{rupee(p.appPrice)}</b> {p.mrp > p.appPrice && <s className="text-sm text-muted-foreground">{rupee(p.mrp)}</s>}</div>
+              </div>
+              {off ? <span className="text-sm">{sh?.open ? "Stock khatam" : "Dukaan band"}</span>
+                : qty(p.id) === 0 ? <Button onClick={() => setQty(p.id, 1)}>Add</Button>
+                : <div className="flex items-center gap-2 rounded-md border">
+                    <Button size="icon" variant="ghost" onClick={() => setQty(p.id, qty(p.id) - 1)} aria-label="Kam"><Minus className="size-4" /></Button>
+                    <b>{qty(p.id)}</b>
+                    <Button size="icon" variant="ghost" onClick={() => setQty(p.id, qty(p.id) + 1)} aria-label="Zyada"><Plus className="size-4" /></Button>
+                  </div>}
+            </div>
+          );
+        })}
+      </div>
+
+      {count > 0 && (
+        <button onClick={() => setOpen(true)} className="fixed inset-x-4 bottom-4 z-20 mx-auto flex max-w-3xl items-center gap-3 rounded-2xl bg-primary px-5 py-4 text-primary-foreground shadow-pop">
+          <ShoppingCart className="size-5" /> <b>{count} item</b> <span className="ml-auto font-display text-lg font-bold">Cart dekhein →</span>
+        </button>
+      )}
+      <Checkout open={open} onOpenChange={setOpen} cart={cart} zoneId={zoneId} onPlaced={(n) => { setMyOrders((m) => [n, ...m]); setCart([]); setOpen(false); }} />
+    </Shell>
+  );
+}
+
+function Tracker({ order: o, onCancel }: { order: Order; onCancel: () => void }) {
+  const steps = ["Order Placed", "Dukaan par taiyaar", "Rider ne utha liya", "Delivered"];
+  const idx = o.status === "DELIVERED" ? 3 : o.status === "OUT_FOR_DELIVERY" ? 2 : o.status === "AWAITING_PARTNER_CONFIRM" ? 0 : 1;
+  const bad = o.status === "REJECTED_BY_PARTNER" || o.status === "CANCELLED";
+  return (
+    <div className="mb-4 rounded-2xl border bg-card p-4">
+      <div className="flex items-center justify-between"><b className="font-display text-lg">Order #{o.number}</b><span className="text-sm">{rupee(o.grandTotal)}</span></div>
+      <p className={cn("text-sm", bad ? "text-destructive" : "text-muted-foreground")}>{statusLabel[o.status]}</p>
+      {!bad && <div className="mt-3 grid grid-cols-4 gap-1">
+        {steps.map((s, i) => <div key={s} className="text-center text-xs"><div className={cn("mb-1 h-1.5 rounded-full", i <= idx ? "bg-success" : "bg-muted")} />{s}</div>)}
+      </div>}
+      {o.status === "AWAITING_PARTNER_CONFIRM" && <Button variant="outline" size="sm" className="mt-3" onClick={onCancel}>Cancel karein (dukaan ke accept se pehle)</Button>}
+      {o.status === "LOCKED_PREPARING" && o.type !== "grocery_only" && <p className="mt-3 rounded-lg bg-warning-soft p-2 text-sm">🔒 Khana banna shuru ho chuka hai — ab yeh order cancel ya refund nahi ho sakta.</p>}
+      {o.status === "OUT_FOR_DELIVERY" && <a href="tel:9000000099" className="mt-3 inline-block text-sm font-semibold text-primary">📞 Rider ko call karein</a>}
+    </div>
+  );
+}
+
+function Checkout({ open, onOpenChange, cart, zoneId, onPlaced }: { open: boolean; onOpenChange: (o: boolean) => void; cart: CartLine[]; zoneId: string; onPlaced: (n: number) => void }) {
+  const { state, actions } = useDM();
+  const [name, setName] = useState(""); const [phone, setPhone] = useState("");
+  const [landmark, setLandmark] = useState(""); const [note, setNote] = useState("");
+  const [voice, setVoice] = useState<string>();
+  const [pay, setPay] = useState<PaymentMode>("UPI_PREPAID");
+  const zone = state.zones.find((z) => z.id === zoneId)!;
+  const lines = useMemo(() => cart.flatMap((c) => {
+    const p = state.products.find((x) => x.id === c.productId); const sh = p && state.shops.find((s) => s.id === p.shopId);
+    return p && sh ? [{ p, shopType: sh.type, qty: c.qty, basePrice: p.basePrice, appPrice: p.appPrice }] : [];
+  }), [cart, state.products, state.shops]);
+  const qt = quote(lines, zone, state.rainSurge);
+  if (!qt) return null;
+  const allowed = allowedPayments(qt.type);
+  const mode = allowed.includes(pay) ? pay : allowed[0]!;
+  const valid = name.trim() && /^\d{10}$/.test(phone) && landmark.trim() && !qt.groceryBelowMov;
+  const place = () => {
+    const n = actions.placeOrder({ cart, zoneId, customerName: name, phone, landmark, payment: mode, ...(voice ? { voiceNote: voice } : {}), ...(note ? { customNote: note } : {}) });
+    toast.success(mode === "UPI_PREPAID" ? "UPI payment safal! Order dukaan ko bhej diya." : "Order ho gaya! Dukaan ko bhej diya.");
+    if (n) onPlaced(n);
+  };
+  return (
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <SheetContent className="w-full overflow-y-auto sm:max-w-md">
+        <SheetHeader><SheetTitle className="font-display text-2xl">Aapka Cart</SheetTitle></SheetHeader>
+        <div className="space-y-4 px-4 pb-6">
+          <div className="space-y-1 text-sm">
+            {lines.map((l) => <div key={l.p.id} className="flex justify-between"><span>{l.qty} × {l.p.name}</span><span>{rupee(l.qty * l.appPrice)}</span></div>)}
+            <hr className="my-2" />
+            <Row k="Items" v={qt.itemsTotal} />
+            <Row k={qt.fee === 15 ? `Small Cart Fee (₹${FOOD_MOV} se kam khana)` : "Packaging / Handling"} v={qt.fee} />
+            <Row k={`Delivery (${zone.name}${qt.type === "combined" ? ", combined 2-stop" : ""}${state.rainSurge ? ", baarish" : ""})`} v={qt.deliveryFee} />
+            <div className="flex justify-between font-display text-xl font-bold"><span>Total</span><span>{rupee(qt.grandTotal)}</span></div>
+          </div>
+          {qt.groceryBelowMov && <p className="rounded-lg bg-destructive-soft p-2 text-sm">Rashan ka kam se kam order ₹{GROCERY_MOV} hai. Thoda aur add kijiye.</p>}
+          <div className="grid gap-2">
+            <Label htmlFor="nm">Naam</Label><Input id="nm" value={name} onChange={(e) => setName(e.target.value)} />
+            <Label htmlFor="ph">Mobile number</Label><Input id="ph" inputMode="numeric" maxLength={10} value={phone} onChange={(e) => setPhone(e.target.value.replace(/\D/g, ""))} />
+            <Label htmlFor="lm">Landmark / Ghar ki pehchaan</Label><Input id="lm" placeholder="Hanuman Mandir ke peeche, neela gate" value={landmark} onChange={(e) => setLandmark(e.target.value)} />
+            <VoiceRecorder value={voice} onChange={setVoice} />
+            <Label htmlFor="nt">Kuch aur chahiye?</Label><Textarea id="nt" placeholder="Raste se 1 packet Parle-G ya Odomos add kar dena" value={note} onChange={(e) => setNote(e.target.value)} />
+          </div>
+          <div className="space-y-2">
+            <Label>Payment</Label>
+            {(["UPI_PREPAID", "GROCERY_COD", "SPLIT_UPI_COD"] as PaymentMode[]).map((m) => {
+              const ok = allowed.includes(m);
+              if (!ok && m !== "GROCERY_COD") return null;
+              return (
+                <label key={m} className={cn("flex items-center gap-2 rounded-lg border p-3", mode === m && "border-primary bg-secondary", !ok && "opacity-50")}>
+                  <input type="radio" disabled={!ok} checked={mode === m} onChange={() => setPay(m)} /> {paymentLabel[m]}
+                  {!ok && <span className="ml-auto text-xs">Khane par COD nahi</span>}
+                </label>
+              );
+            })}
+          </div>
+          <Button className="h-12 w-full text-lg" disabled={!valid} onClick={place}>
+            {mode === "GROCERY_COD" ? "Order karein" : <>PhonePe / GPay / Paytm se {rupee(qt.grandTotal - codToCollect(qt, mode))} bharein</>}
+          </Button>
+          <p className="flex items-center gap-1 text-xs text-muted-foreground"><CheckCircle2 className="size-3" /> Demo: UPI payment abhi asli nahi kata jaata.</p>
+        </div>
+      </SheetContent>
+    </Sheet>
+  );
+}
+const Row = ({ k, v }: { k: string; v: number }) => <div className="flex justify-between text-muted-foreground"><span>{k}</span><span>{rupee(v)}</span></div>;

@@ -28,3 +28,7 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## DropMitra
+- All four roles (/customer, /partner, /rider, /admin) live in one app sharing `src/lib/store.tsx`; currently a browser-local demo store (localStorage, synced across tabs) — replace with Lovable Cloud tables + sign-in when going live.
+- Pricing logic stays pure in `src/lib/pricing.ts` with tests in `src/test/pricing.test.ts`; UI never recomputes fees itself.
