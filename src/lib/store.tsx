@@ -1,10 +1,10 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { codToCollect, quote, type PaymentMode, type OrderType, type ShopType, type Zone } from "./pricing";
 
-export interface Shop { id: string; name: string; type: ShopType; address: string; open: boolean; phone: string }
+export interface Shop { id: string; name: string; type: ShopType; address: string; open: boolean; phone: string; rating: number; ratingCount: number }
 export interface Product {
   id: string; shopId: string; category: string; name: string; tags: string;
-  basePrice: number; appPrice: number; mrp: number; veg: boolean; inStock: boolean; bestseller?: boolean;
+  basePrice: number; appPrice: number; mrp: number; veg: boolean; inStock: boolean; bestseller?: boolean; rating: number; ratingCount: number;
 }
 export type OrderStatus =
   | "AWAITING_PARTNER_CONFIRM" | "LOCKED_PREPARING" | "READY_FOR_PICKUP"
@@ -28,8 +28,8 @@ export interface DMState {
   broadcasts: { text: string; at: number }[]; nextNumber: number;
 }
 
-const p = (id: string, shopId: string, category: string, name: string, tags: string, base: number, app: number, mrp: number, veg = true, bestseller = false): Product =>
-  ({ id, shopId, category, name, tags, basePrice: base, appPrice: app, mrp, veg, inStock: true, bestseller });
+const p = (id: string, shopId: string, category: string, name: string, tags: string, base: number, app: number, mrp: number, veg = true, bestseller = false, rating = 4.2, ratingCount = 48): Product =>
+  ({ id, shopId, category, name, tags, basePrice: base, appPrice: app, mrp, veg, inStock: true, bestseller, rating, ratingCount });
 
 export const seed = (): DMState => ({
   zones: [
@@ -40,18 +40,18 @@ export const seed = (): DMState => ({
     { id: "z5", name: "Barmasia", deliveryFee: 40, riderPayout: 38, mins: 40, serviceable: true },
   ],
   shops: [
-    { id: "s1", name: "Sharma Bhojnalaya", type: "food", address: "Main Bazar", open: true, phone: "9000000001" },
-    { id: "s2", name: "Raju Chinese Corner", type: "food", address: "Station Road", open: true, phone: "9000000002" },
-    { id: "s3", name: "Gupta Kirana Store", type: "grocery", address: "Block Chowk", open: true, phone: "9000000003" },
+    { id: "s1", name: "Sharma Bhojnalaya", type: "food", address: "Main Bazar", open: true, phone: "9000000001", rating: 4.4, ratingCount: 312 },
+    { id: "s2", name: "Raju Chinese Corner", type: "food", address: "Station Road", open: true, phone: "9000000002", rating: 4.1, ratingCount: 187 },
+    { id: "s3", name: "Gupta Kirana Store", type: "grocery", address: "Block Chowk", open: true, phone: "9000000003", rating: 4.6, ratingCount: 254 },
   ],
   products: [
-    p("p1", "s1", "Thali", "Veg Thali (Dal, Chawal, Sabzi, 4 Roti)", "thali khana", 100, 120, 140, true, true),
-    p("p2", "s1", "Thali", "Chicken Thali", "chicken murga", 150, 180, 210, false, true),
-    p("p3", "s1", "Nashta", "Litti Chokha (4 pc)", "litti", 50, 60, 70),
-    p("p4", "s1", "Nashta", "Samosa (2 pc)", "samosa", 20, 25, 30),
-    p("p5", "s2", "Chinese", "Veg Chowmein", "chowmin noodles", 60, 72, 85, true, true),
-    p("p6", "s2", "Chinese", "Chilli Chicken", "chilli chicken", 120, 145, 170, false),
-    p("p7", "s2", "Chinese", "Egg Roll", "anda roll egg", 40, 50, 60, false, true),
+    p("p1", "s1", "Thali", "Veg Thali (Dal, Chawal, Sabzi, 4 Roti)", "thali khana", 100, 120, 140, true, true, 4.5, 210),
+    p("p2", "s1", "Thali", "Chicken Thali", "chicken murga", 150, 180, 210, false, true, 4.6, 156),
+    p("p3", "s1", "Nashta", "Litti Chokha (4 pc)", "litti", 50, 60, 70, true, false, 4.7, 98),
+    p("p4", "s1", "Nashta", "Samosa (2 pc)", "samosa", 20, 25, 30, true, false, 4.0, 64),
+    p("p5", "s2", "Chinese", "Veg Chowmein", "chowmin noodles", 60, 72, 85, true, true, 4.2, 133),
+    p("p6", "s2", "Chinese", "Chilli Chicken", "chilli chicken", 120, 145, 170, false, false, 3.9, 71),
+    p("p7", "s2", "Chinese", "Egg Roll", "anda roll egg", 40, 50, 60, false, true, 4.3, 120),
     p("p8", "s3", "Aata & Chawal", "Aashirvaad Aata 5kg", "aata atta gehu", 245, 265, 290),
     p("p9", "s3", "Aata & Chawal", "Sona Masoori Chawal 5kg", "chawal rice", 300, 325, 360),
     p("p10", "s3", "Masala", "Haldi Powder 200g", "haldi turmeric", 38, 45, 52),
@@ -65,7 +65,7 @@ export const seed = (): DMState => ({
   rainSurge: false, riderOnDuty: true, codLimit: 3000, nextNumber: 1001,
 });
 
-const KEY = "dropmitra-demo-v1";
+const KEY = "dropmitra-demo-v2";
 const uid = () => Math.random().toString(36).slice(2, 10);
 
 export interface CartLine { productId: string; qty: number }

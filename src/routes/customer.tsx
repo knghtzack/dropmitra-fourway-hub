@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { Camera, CheckCircle2, Minus, Plus, Search, ShoppingCart } from "lucide-react";
 import { Shell } from "@/components/dm/Shell";
@@ -10,7 +10,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
@@ -33,7 +32,9 @@ function CustomerPage() {
   const { state, actions, update } = useDM();
   const [zoneId, setZoneId] = useState("z1");
   const [tab, setTab] = useState<"food" | "grocery">("food");
-  const [vegOnly, setVegOnly] = useState(false);
+  const [diet, setDiet] = useState<"all" | "veg" | "nonveg">("all");
+  const [shopSel, setShopSel] = useState<string | null>(null);
+  const [cat, setCat] = useState<string | null>(null);
   const [q, setQ] = useState("");
   const [cart, setCart] = useState<CartLine[]>([]);
   const [open, setOpen] = useState(false);
@@ -44,7 +45,10 @@ function CustomerPage() {
   const list = state.products.filter((p) => {
     const sh = shopOf(p.shopId);
     if (!sh || sh.type !== tab) return false;
-    if (vegOnly && !p.veg) return false;
+    if (tab === "food" && diet === "veg" && !p.veg) return false;
+    if (tab === "food" && diet === "nonveg" && p.veg) return false;
+    if (shopSel && p.shopId !== shopSel) return false;
+    if (cat && p.category !== cat) return false;
     const t = q.trim().toLowerCase();
     return !t || `${p.name} ${p.tags} ${p.category}`.toLowerCase().includes(t);
   });
@@ -85,7 +89,7 @@ function CustomerPage() {
 
       <div className="grid grid-cols-2 gap-2 rounded-2xl bg-muted p-1">
         {(["food", "grocery"] as const).map((t) => (
-          <button key={t} onClick={() => setTab(t)} className={cn("rounded-xl py-3 font-display text-lg font-bold", tab === t ? "bg-card shadow-pop" : "text-muted-foreground")}>
+          <button key={t} onClick={() => { setTab(t); setShopSel(null); setCat(null); }} className={cn("rounded-xl py-3 font-display text-lg font-bold", tab === t ? "bg-card shadow-pop" : "text-muted-foreground")}>
             {t === "food" ? "🍔 Garma-Garam Khana" : "🛒 Ghar Ka Rashan"}
           </button>
         ))}
@@ -96,8 +100,32 @@ function CustomerPage() {
           <Search className="absolute left-3 top-2.5 size-4 text-muted-foreground" />
           <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={tab === "food" ? "Thali, chowmein, litti…" : "aata, haldi, chini, surf…"} className="pl-9" />
         </div>
-        {tab === "food" && <label className="flex items-center gap-2 text-sm"><Switch checked={vegOnly} onCheckedChange={setVegOnly} /> Sirf Veg</label>}
       </div>
+
+      <h2 className="mt-5 font-display text-xl font-bold">{tab === "food" ? "Restaurants" : "Kirana Dukaanein"}</h2>
+      <div className="mt-2 flex gap-2 overflow-x-auto pb-1">
+        {state.shops.filter((sh) => sh.type === tab).map((sh) => (
+          <button key={sh.id} onClick={() => setShopSel(shopSel === sh.id ? null : sh.id)}
+            className={cn("min-w-44 shrink-0 rounded-xl border bg-card p-3 text-left", shopSel === sh.id && "border-primary bg-secondary", !sh.open && "opacity-50")}>
+            <div className="truncate font-semibold">{sh.name}</div>
+            <div className="text-sm text-muted-foreground">{sh.address}{!sh.open && " · Band"}</div>
+            <Rating r={sh.rating} n={sh.ratingCount} />
+          </button>
+        ))}
+      </div>
+
+      <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
+        {[null, ...new Set(state.products.filter((p) => shopOf(p.shopId)?.type === tab).map((p) => p.category))].map((c) => (
+          <Chip key={c ?? "all"} on={cat === c} onClick={() => setCat(c)}>{c ?? "Sab"}</Chip>
+        ))}
+      </div>
+      {tab === "food" && (
+        <div className="mt-2 flex gap-2">
+          <Chip on={diet === "all"} onClick={() => setDiet("all")}>Sab</Chip>
+          <Chip on={diet === "veg"} onClick={() => setDiet("veg")}><span className="size-3 rounded-sm border-2 border-success" /> Veg</Chip>
+          <Chip on={diet === "nonveg"} onClick={() => setDiet("nonveg")}><span className="size-3 rounded-sm border-2 border-destructive" /> Non-Veg</Chip>
+        </div>
+      )}
 
       {tab === "grocery" && (
         <label className="mt-3 flex cursor-pointer items-center gap-3 rounded-xl border-2 border-dashed border-primary/50 bg-secondary p-3">
@@ -121,6 +149,7 @@ function CustomerPage() {
                   {p.bestseller && <Badge variant="secondary">Bestseller</Badge>}
                 </div>
                 <div className="text-sm text-muted-foreground">{sh?.name} · {p.category}</div>
+                {tab === "food" ? <Rating r={p.rating} n={p.ratingCount} /> : sh && <Rating r={sh.rating} n={sh.ratingCount} label="Seller" />}
                 <div className="mt-1"><b>{rupee(p.appPrice)}</b> {p.mrp > p.appPrice && <s className="text-sm text-muted-foreground">{rupee(p.mrp)}</s>}</div>
               </div>
               {off ? <span className="text-sm">{sh?.open ? "Stock khatam" : "Dukaan band"}</span>
@@ -228,3 +257,17 @@ function Checkout({ open, onOpenChange, cart, zoneId, onPlaced }: { open: boolea
   );
 }
 const Row = ({ k, v }: { k: string; v: number }) => <div className="flex justify-between text-muted-foreground"><span>{k}</span><span>{rupee(v)}</span></div>;
+
+function Rating({ r, n, label }: { r: number; n: number; label?: string }) {
+  return (
+    <div className="mt-0.5 flex items-center gap-1 text-xs">
+      <span className="rounded bg-success px-1.5 py-0.5 font-bold text-success-foreground">★ {r.toFixed(1)}</span>
+      <span className="text-muted-foreground">{label ? `${label} · ` : ""}{n} ratings</span>
+    </div>
+  );
+}
+function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; children: ReactNode }) {
+  return (
+    <button onClick={onClick} className={cn("flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-sm", on ? "border-primary bg-primary text-primary-foreground" : "bg-card")}>{children}</button>
+  );
+}
