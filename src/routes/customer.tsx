@@ -20,10 +20,10 @@ import { Languages } from "lucide-react";
 export const Route = createFileRoute("/customer")({
   head: () => ({
     meta: [
-      { title: "DropMitra — Khana aur Rashan mangwaiye" },
-      { name: "description", content: "Mohalla chuniye, khana ya kirana cart mein daaliye, UPI ya cash se mangwaiye." },
+      { title: "DropMitra — खाना और राशन मँगवाइए" },
+      { name: "description", content: "मोहल्ला चुनिए, खाना या किराना थैले में डालिए, यूपीआई या नकद से मँगवाइए।" },
       { property: "og:title", content: "DropMitra Customer App" },
-      { property: "og:description", content: "Garma-garam khana aur ghar ka rashan, ek hi cart mein." },
+      { property: "og:description", content: "गरमा-गरम खाना और घर का राशन, एक ही थैले में।" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
