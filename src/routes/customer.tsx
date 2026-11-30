@@ -50,6 +50,7 @@ function CustomerPage() {
   const [open, setOpen] = useState(false);
   const [myOrders, setMyOrders] = useState<number[]>([]);
   const [here, setHere] = useState<Pin>();
+  const [detail, setDetail] = useState<string | null>(null);
   const [locating, setLocating] = useState(false);
   const fetchHere = async () => {
     setLocating(true);
@@ -188,17 +189,19 @@ function CustomerPage() {
           const off = !p.inStock || !sh?.open;
           return (
             <div key={p.id} data-testid={`product-${p.id}`} className={cn("grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-xl border bg-card p-3", off && "opacity-50")}>
-              {productImages[p.id] ? <img src={productImages[p.id]} alt={tx(p.name)} loading="lazy" width={72} height={72} className="size-18 shrink-0 rounded-lg bg-muted object-cover" /> : <div className="size-18 shrink-0 rounded-lg bg-muted" />}
-              <div className="min-w-0">
-                <div className="flex items-center gap-2">
-                  <span className={cn("size-3 shrink-0 rounded-sm border-2", p.veg ? "border-success" : "border-destructive")} />
-                  <span className="truncate font-semibold">{tx(p.name)}</span>
-                  {p.bestseller && <Badge variant="secondary">{tr("लोकप्रिय", "Bestseller")}</Badge>}
+              <button type="button" onClick={() => setDetail(p.id)} aria-label={tx(p.name)} className="shrink-0">
+                {productImages[p.id] ? <img src={productImages[p.id]} alt={tx(p.name)} loading="lazy" width={72} height={72} className="size-18 rounded-lg bg-muted object-cover" /> : <div className="size-18 rounded-lg bg-muted" />}
+              </button>
+              <button type="button" onClick={() => setDetail(p.id)} className="min-w-0 text-left">
+                <div className="flex items-start gap-2">
+                  <span className={cn("mt-1.5 size-3 shrink-0 rounded-sm border-2", p.veg ? "border-success" : "border-destructive")} />
+                  <span className="line-clamp-2 font-semibold leading-snug">{tx(p.name)}</span>
                 </div>
+                {p.bestseller && <Badge variant="secondary" className="mt-1">{tr("लोकप्रिय", "Bestseller")}</Badge>}
                 <div className="text-sm text-muted-foreground">{sh ? tx(sh.name) : ""} · {tx(p.category)}</div>
                 {tab === "food" ? <Rating r={p.rating} n={p.ratingCount} /> : sh && <Rating r={sh.rating} n={sh.ratingCount} label={tr("विक्रेता", "Seller")} />}
                 <div className="mt-1"><b>{rupee(p.appPrice)}</b> {p.mrp > p.appPrice && <s className="text-sm text-muted-foreground">{rupee(p.mrp)}</s>}</div>
-              </div>
+              </button>
               {off ? <span className="text-sm">{sh?.open ? tr("सामान ख़त्म", "Out of stock") : tr("दुकान बंद", "Shop closed")}</span>
                 : qty(p.id) === 0 ? <Button onClick={() => setQty(p.id, 1)}>{tr("जोड़ें", "Add")}</Button>
                 : <div className="flex items-center gap-2 rounded-md border">
@@ -227,6 +230,36 @@ function CustomerPage() {
         onAccount={() => setProfileOpen(true)}
       />
       <ProfileSheet open={profileOpen} onOpenChange={setProfileOpen} />
+      {(() => {
+        const dp = state.products.find((x) => x.id === detail); const ds = dp && shopOf(dp.shopId);
+        const dOff = !dp?.inStock || !ds?.open;
+        return (
+          <Sheet open={!!dp} onOpenChange={(o) => !o && setDetail(null)}>
+            <SheetContent side="bottom" className="max-h-[90vh] overflow-y-auto rounded-t-2xl">
+              {dp && <>
+                {productImages[dp.id] && <img src={productImages[dp.id]} alt={tx(dp.name)} width={816} height={816} className="mx-auto aspect-square w-full max-w-sm rounded-xl object-cover" />}
+                <SheetHeader className="px-0 text-left">
+                  <SheetTitle className="flex items-start gap-2 font-display text-xl">
+                    <span className={cn("mt-1.5 size-3.5 shrink-0 rounded-sm border-2", dp.veg ? "border-success" : "border-destructive")} />{tx(dp.name)}
+                  </SheetTitle>
+                </SheetHeader>
+                <div className="text-sm text-muted-foreground">{ds ? `${tx(ds.name)} · ${tx(ds.address)}` : ""} · {tx(dp.category)}</div>
+                {ds?.type === "food" ? <Rating r={dp.rating} n={dp.ratingCount} /> : ds && <Rating r={ds.rating} n={ds.ratingCount} label={tr("विक्रेता", "Seller")} />}
+                <div className="mt-2 flex items-baseline gap-2"><b className="font-display text-2xl">{rupee(dp.appPrice)}</b>{dp.mrp > dp.appPrice && <><s className="text-muted-foreground">{rupee(dp.mrp)}</s><span className="text-sm font-semibold text-success">{tr(`${rupee(dp.mrp - dp.appPrice)} की बचत`, `Save ${rupee(dp.mrp - dp.appPrice)}`)}</span></>}</div>
+                <div className="mt-4 pb-2">
+                  {dOff ? <p className="text-center">{ds?.open ? tr("सामान ख़त्म", "Out of stock") : tr("दुकान बंद", "Shop closed")}</p>
+                    : qty(dp.id) === 0 ? <Button className="w-full" size="lg" onClick={() => setQty(dp.id, 1)}>{tr("थैले में जोड़ें", "Add to cart")}</Button>
+                    : <div className="flex items-center justify-between rounded-md border">
+                        <Button size="icon" variant="ghost" onClick={() => setQty(dp.id, qty(dp.id) - 1)} aria-label={tr("कम करें", "Decrease")}><Minus className="size-4" /></Button>
+                        <b>{qty(dp.id)}</b>
+                        <Button size="icon" variant="ghost" onClick={() => setQty(dp.id, qty(dp.id) + 1)} aria-label={tr("बढ़ाएँ", "Increase")}><Plus className="size-4" /></Button>
+                      </div>}
+                </div>
+              </>}
+            </SheetContent>
+          </Sheet>
+        );
+      })()}
       <Checkout open={open} onOpenChange={setOpen} cart={cart} zoneId={zoneId} here={here} onPlaced={(n) => { setMyOrders((m) => [n, ...m]); setCart([]); setOpen(false); }} />
     </Shell>
   );
