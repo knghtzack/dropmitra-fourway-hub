@@ -60,8 +60,8 @@ export function BottomMenu({
       className="fixed inset-x-0 bottom-0 z-30 border-t bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur"
     >
       <div className="mx-auto grid max-w-3xl grid-cols-5">
-        <Item icon={<Home className="size-5" />} label={t("Ghar", "Home")} active={view === "home"} onClick={() => onView("home")} />
-        <Item icon={<Search className="size-5" />} label={t("Khojein", "Search")} active={view === "search"} onClick={() => onView("search")} />
+        <Item icon={<Home className="size-5" />} label={t("होम", "Home")} active={view === "home"} onClick={() => onView("home")} />
+        <Item icon={<Search className="size-5" />} label={t("खोजें", "Search")} active={view === "search"} onClick={() => onView("search")} />
         <Item
           icon={<ReceiptText className="size-5" />}
           label="Orders"
