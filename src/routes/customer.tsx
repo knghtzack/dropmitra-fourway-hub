@@ -384,7 +384,7 @@ function Checkout({ open, onOpenChange, cart, setQty, zoneId, here, onPlaced }: 
             {savings > 0 && <p className="rounded-lg bg-success-soft px-2 py-1 text-xs font-semibold text-success">{tr(`इस ऑर्डर पर आपकी ${rupee(savings)} की बचत`, `You save ${rupee(savings)} on this order`)}</p>}
           </section>
           {qt.groceryBelowMov && <p className="rounded-lg bg-destructive-soft p-2 text-sm">{tr(`राशन का कम से कम ऑर्डर ₹${GROCERY_MOV} है। थोड़ा और जोड़िए।`, `Minimum grocery order is ₹${GROCERY_MOV}. Please add a little more.`)}</p>}
-          <div className="grid gap-2">
+          <div className="grid min-w-0 grid-cols-1 gap-2 [&>*]:min-w-0">
             <Label htmlFor="nm">{tr("नाम", "Name")}</Label><Input id="nm" value={name} onChange={(e) => setName(e.target.value)} />
             <Label htmlFor="ph">{tr("मोबाइल नंबर", "Mobile number")}</Label><PhoneInput id="ph" autoComplete="tel" value={phone} onChange={setPhone} />
             <Label htmlFor="lm">{tr("घर की पहचान", "Landmark")}</Label><Input id="lm" placeholder={tr("हनुमान मंदिर के पीछे, नीला फाटक", "Behind Hanuman Temple, blue gate")} value={landmark} onChange={(e) => setLandmark(e.target.value)} />
@@ -407,7 +407,7 @@ function Checkout({ open, onOpenChange, cart, setQty, zoneId, here, onPlaced }: 
             })}
           </div>
           <div className="sticky bottom-0 -mx-4 border-t bg-background/95 px-4 py-3 backdrop-blur-sm">
-          <Button className="h-12 w-full text-lg" disabled={!valid} onClick={place}>
+          <Button className="h-auto min-h-12 w-full whitespace-normal py-2 text-base leading-tight sm:text-lg" disabled={!valid} onClick={place}>
             {mode === "GROCERY_COD" ? tr("ऑर्डर करें", "Place order") : lang === "en" ? <>Pay {rupee(qt.grandTotal - codToCollect(qt, mode))} with PhonePe / GPay / Paytm</> : <>फ़ोनपे / जीपे / पेटीएम से {rupee(qt.grandTotal - codToCollect(qt, mode))} भरें</>}
           </Button>
           {!valid && <p className="mt-1 text-center text-xs text-muted-foreground">{qt.groceryBelowMov ? tr("राशन का कम से कम ऑर्डर पूरा करें", "Complete the minimum grocery order") : tr("नाम, मोबाइल और घर की पहचान भरें", "Fill in name, mobile and landmark")}</p>}

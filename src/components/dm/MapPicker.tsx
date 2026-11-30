@@ -69,15 +69,15 @@ export function MapPicker({ value, onChange }: { value: Pin | undefined; onChang
   };
 
   return (
-    <div className="space-y-2">
+    <div className="min-w-0 space-y-2">
       <div ref={el} className="relative z-0 h-48 w-full overflow-hidden rounded-lg border" />
-      <div className="flex items-center gap-2">
-        <Button type="button" variant="outline" size="sm" onClick={locate} disabled={busy}>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button type="button" variant="outline" size="sm" className="shrink-0" onClick={locate} disabled={busy}>
           <LocateFixed className="size-4" /> {busy ? t("ढूँढ रहे हैं…", "Locating…") : t("मेरी जगह", "My location")}
         </Button>
-        <span className="text-xs text-muted-foreground">{t("नक्शे पर दबाकर या 📍 खिसकाकर घर चुनिए", "Tap the map or drag 📍 to your home")}</span>
+        <span className="min-w-0 flex-1 text-xs text-muted-foreground">{t("नक्शे पर दबाकर या 📍 खिसकाकर घर चुनिए", "Tap the map or drag 📍 to your home")}</span>
       </div>
-      {value?.address && <p className="text-xs text-muted-foreground">📍 {value.address}</p>}
+      {value?.address && <p className="break-words text-xs text-muted-foreground">📍 {value.address}</p>}
     </div>
   );
 }
