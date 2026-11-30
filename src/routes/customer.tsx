@@ -1,8 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
-import { Camera, User, LogOut, Clock, CheckCircle2, Minus, Plus, Search, ShoppingCart, LocateFixed, Loader2 } from "lucide-react";
-import { Shell } from "@/components/dm/Shell";
+import { Camera, User, LogOut, Clock, CheckCircle2, Minus, Plus, Search, ShoppingCart, LocateFixed, Loader2, ArrowLeft, Phone } from "lucide-react";
+import { Logo, Shell } from "@/components/dm/Shell";
 import { BottomMenu, type BottomTab } from "@/components/dm/BottomMenu";
 import { productImages } from "@/lib/productImages";
 import { MapPicker, locateMe, type Pin } from "@/components/dm/MapPicker";
@@ -18,6 +18,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sh
 import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
 import { useSession, loadProfile, saveProfile, phoneToEmail } from "@/lib/account";
+import { SUPPORT_PHONE } from "@/lib/brand";
 import { useLang, useTx } from "@/lib/i18n";
 import { Languages } from "lucide-react";
 
@@ -403,6 +404,10 @@ function ProfileSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (o:
   const [mode, setMode] = useState<"login" | "signup">("login");
   const [auth, setAuth] = useState({ name: "", phone: "", password: "" });
   const [busy, setBusy] = useState(false);
+  const [authView, setAuthView] = useState<"form" | "reset">("form");
+  const [agree, setAgree] = useState(false);
+  const [resetPhone, setResetPhone] = useState("");
+  const [resetSent, setResetSent] = useState(false);
   const uid = session?.user.id;
   useEffect(() => {
     if (!uid) return;
@@ -411,7 +416,7 @@ function ProfileSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (o:
   const set = (k: keyof typeof f, v: string) => setF((x) => ({ ...x, [k]: v }));
   const valid = f.name.trim() && /^\d{10}$/.test(f.phone);
   const history = pr.phone ? state.orders.filter((o) => o.phone === pr.phone) : [];
-  const authValid = /^\d{10}$/.test(auth.phone) && auth.password.length >= 6 && (mode === "login" || auth.name.trim());
+  const authValid = /^\d{10}$/.test(auth.phone) && auth.password.length >= 6 && (mode === "login" || (auth.name.trim() && agree));
 
   const submitAuth = async () => {
     setBusy(true);
@@ -434,14 +439,34 @@ function ProfileSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (o:
   const logout = async () => {
     await supabase.auth.signOut();
     const empty = { name: "", phone: "", zoneId: "z1", landmark: "" };
-    update((s) => ({ ...s, profile: empty })); setF(empty); setMode("login");
+    update((s) => ({ ...s, profile: empty })); setF(empty); setMode("login"); setAuthView("form"); setAgree(false);
   };
 
   return (
     <Sheet open={open} onOpenChange={(o) => { if (o) setF(pr); onOpenChange(o); }}>
       <SheetContent className="w-full overflow-y-auto sm:max-w-md">
-        <SheetHeader><SheetTitle className="font-display text-2xl">{session && pr.name ? `${tr("नमस्ते", "Hello")}, ${pr.name}` : tr("मेरा खाता", "My Account")}</SheetTitle></SheetHeader>
+        <SheetHeader className="gap-1">
+          <div className="flex justify-center pb-1"><Logo /></div>
+          <SheetTitle className="font-display text-2xl">{session && pr.name ? `${tr("नमस्ते", "Hello")}, ${pr.name}` : tr("मेरा खाता", "My Account")}</SheetTitle>
+        </SheetHeader>
         {!session ? (
+          authView === "reset" ? (
+            <div className="grid gap-3 px-4 pb-6">
+              <p className="text-sm text-muted-foreground">{tr("अपनो मोबाइल नंबर भरिए, हम नया पासवर्ड रखन में मदद करेंगै।", "Enter your mobile number and we will help you set a new password.")}</p>
+              <Label htmlFor="rs-ph">{tr("मोबाइल नंबर", "Mobile number")}</Label>
+              <Input id="rs-ph" inputMode="numeric" autoComplete="tel" maxLength={10} value={resetPhone} onChange={(e) => setResetPhone(e.target.value.replace(/\D/g, ""))} />
+              <Button disabled={!/^\d{10}$/.test(resetPhone)} onClick={() => setResetSent(true)}>{tr("मदद मॉँगें", "Ask for help")}</Button>
+              {resetSent && (
+                <div className="rounded-xl border bg-muted/40 p-3 text-sm">
+                  <p>{tr("नंबर सहेंज हो गया। कृपया हमारी मदद केंद्र पर कॉल करक नया पासवर्ड रखवाइए:", "Number saved. Please call the help desk to set a new password:")}</p>
+                  <a className="mt-1 inline-flex items-center gap-1.5 font-bold text-primary" href={`tel:${SUPPORT_PHONE.replace(/\s/g, "")}`}><Phone className="size-4" /> {SUPPORT_PHONE}</a>
+                </div>
+              )}
+              <Button variant="ghost" className="justify-start px-0" onClick={() => { setAuthView("form"); setResetSent(false); }}>
+                <ArrowLeft className="size-4" /> {tr("लॉग इन पर वापस", "Back to log in")}
+              </Button>
+            </div>
+          ) : (
           <form className="grid gap-2 px-4 pb-6" onSubmit={(e) => { e.preventDefault(); if (authValid && !busy) void submitAuth(); }}>
             <div className="mb-2 grid grid-cols-2 gap-1 rounded-xl bg-muted p-1">
               {(["login", "signup"] as const).map((m) => (
@@ -456,8 +481,25 @@ function ProfileSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (o:
             <Label htmlFor="au-pw">{tr("पासवर्ड", "Password")}</Label>
             <Input id="au-pw" type="password" autoComplete={mode === "login" ? "current-password" : "new-password"} value={auth.password} onChange={(e) => setAuth((a) => ({ ...a, password: e.target.value }))} />
             <p className="text-xs text-muted-foreground">{tr("कम से कम 6 अक्षर", "At least 6 characters")}</p>
+            {mode === "login" && (
+              <div className="flex justify-end">
+                <button type="button" onClick={() => setAuthView("reset")} className="text-sm font-semibold text-primary hover:underline">{tr("पासवर्ड भूल गए?", "Forgot password?")}</button>
+              </div>
+            )}
+            {mode === "signup" && (
+              <label className="mt-1 flex items-start gap-2 text-xs text-muted-foreground">
+                <input type="checkbox" className="mt-0.5 size-4 shrink-0 accent-primary" checked={agree} onChange={(e) => setAgree(e.target.checked)} />
+                <span>{tr("मैं ", "I agree to the ")}<a className="font-semibold text-primary underline" href="/terms" target="_blank" rel="noopener noreferrer">{tr("नियम और सर्तें", "Terms of Service")}</a>{tr(" और ", " and the ")}<a className="font-semibold text-primary underline" href="/privacy" target="_blank" rel="noopener noreferrer">{tr("गोपनीयता", "Privacy Policy")}</a>{tr(" से सहमत हूँ।", ".")}</span>
+              </label>
+            )}
             <Button type="submit" disabled={!authValid || busy}>{busy ? tr("रुकिए…", "Please wait…") : mode === "login" ? tr("लॉग इन करें", "Log in") : tr("खाता बनाएँ", "Create account")}</Button>
+            <p className="pt-1 text-center text-sm">
+              {mode === "login"
+                ? <>{tr("नया खाता चाहिए?", "Need a new account?")} <button type="button" onClick={() => setMode("signup")} className="font-bold text-primary hover:underline">{tr("खोंतों बनोंएँ", "Create account")}</button></>
+                : <>{tr("पहले से खाता है?", "Already have an account?")} <button type="button" onClick={() => setMode("login")} className="font-bold text-primary hover:underline">{tr("लॉग इन करें", "Log in")}</button></>}
+            </p>
           </form>
+          )
         ) : (
         <div className="space-y-4 px-4 pb-6">
           <div className="grid gap-2">
