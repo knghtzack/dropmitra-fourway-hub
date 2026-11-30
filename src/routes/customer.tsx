@@ -344,7 +344,7 @@ function Checkout({ open, onOpenChange, cart, setQty, zoneId, here, onPlaced }: 
   };
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent className="w-full overflow-y-auto sm:max-w-md">
+      <SheetContent className="w-full overflow-x-hidden overflow-y-auto sm:max-w-md">
         <SheetHeader><SheetTitle className="font-display text-2xl">{tr("आपका थैला", "Your Cart")}</SheetTitle></SheetHeader>
         <div className="space-y-4 px-4">
           {shopGroups.map(({ sh, items }) => (
@@ -499,7 +499,7 @@ function ProfileSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (o:
 
   return (
     <Sheet open={open} onOpenChange={(o) => { if (o) setF(pr); onOpenChange(o); }}>
-      <SheetContent className="w-full overflow-y-auto sm:max-w-md">
+      <SheetContent className="w-full overflow-x-hidden overflow-y-auto sm:max-w-md">
         <SheetHeader className="gap-1">
           <div className="flex justify-center pb-1"><Logo /></div>
           <SheetTitle className="font-display text-2xl">{session && pr.name ? `${tr("नमस्ते", "Hello")}, ${pr.name}` : tr("मेरा खाता", "My Account")}</SheetTitle>
