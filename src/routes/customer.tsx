@@ -76,7 +76,7 @@ function CustomerPage() {
   return (
     <Shell
       center={
-        <label className="relative ml-auto flex h-9 w-[50px] max-w-52 items-center justify-center gap-1.5 rounded-md border border-input bg-background shadow-sm sm:ml-0 sm:h-auto sm:w-full sm:justify-start sm:rounded-lg sm:px-2 sm:py-1 hover:border-primary">
+        <label className="relative ml-auto flex h-8 w-10 max-w-52 items-center justify-center gap-1.5 rounded-md border border-input bg-background shadow-sm sm:ml-0 sm:h-auto sm:w-full sm:justify-start sm:rounded-lg sm:px-2 sm:py-1 hover:border-primary">
           <MapPin className="size-4 shrink-0 text-primary" />
           <span className="min-w-0 sm:flex-1">
             <span className="hidden whitespace-nowrap sm:block text-[10px] leading-tight font-semibold uppercase tracking-wide text-muted-foreground">Deliver karein</span>
@@ -88,11 +88,11 @@ function CustomerPage() {
       }
       actions={<>
         <span className="hidden items-center gap-1 rounded-full bg-success-soft px-3 py-1.5 text-sm font-semibold md:flex"><Clock className="size-4 text-success" /> {zone.mins}–{zone.mins + 10} min</span>
-        <Button variant="outline" onClick={() => setProfileOpen(true)} aria-label="Profile">
-          <User className="size-5" /> <span className="hidden max-w-24 truncate sm:inline">{state.profile.name || "Account"}</span>
+        <Button variant="outline" className="h-8 w-10 px-0 sm:h-9 sm:w-auto sm:px-4" onClick={() => setProfileOpen(true)} aria-label="Profile">
+          <User className="size-4 sm:size-5" /> <span className="hidden max-w-24 truncate sm:inline">{state.profile.name || "Account"}</span>
         </Button>
-        <Button variant="outline" className="relative" onClick={() => count > 0 && setOpen(true)} aria-label="Cart">
-          <ShoppingCart className="size-5" />
+        <Button variant="outline" className="relative h-8 w-10 px-0 sm:h-9 sm:w-auto sm:px-4" onClick={() => count > 0 && setOpen(true)} aria-label="Cart">
+          <ShoppingCart className="size-4 sm:size-5" />
           {count > 0 && <span className="absolute -right-2 -top-2 grid size-5 place-items-center rounded-full bg-primary text-xs font-bold text-primary-foreground">{count}</span>}
         </Button>
       </>}
@@ -181,7 +181,7 @@ function CustomerPage() {
 
       {count > 0 && (
         <button onClick={() => setOpen(true)} className="fixed inset-x-4 bottom-4 z-20 mx-auto flex max-w-3xl items-center gap-3 rounded-2xl bg-primary px-5 py-4 text-primary-foreground shadow-pop">
-          <ShoppingCart className="size-5" /> <b>{count} item</b> <span className="ml-auto font-display text-lg font-bold">Cart dekhein →</span>
+          <ShoppingCart className="size-4 sm:size-5" /> <b>{count} item</b> <span className="ml-auto font-display text-lg font-bold">Cart dekhein →</span>
         </button>
       )}
       <ProfileSheet open={profileOpen} onOpenChange={setProfileOpen} />
