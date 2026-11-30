@@ -345,7 +345,7 @@ function Checkout({ open, onOpenChange, cart, setQty, zoneId, here, onPlaced }: 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent className="flex w-full flex-col gap-0 overflow-hidden p-0 sm:max-w-md">
-        <SheetHeader className="shrink-0 border-b px-4 py-3">
+        <SheetHeader className="shrink-0 border-b px-4 pt-3 pb-5">
           <SheetTitle className="font-display text-2xl">{tr("आपका थैला", "Your Cart")}</SheetTitle>
         </SheetHeader>
         <div className="min-h-0 flex-1 space-y-4 overflow-x-hidden overflow-y-auto px-4 pb-4">
