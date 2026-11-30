@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
-import { Camera, User, LogOut, Clock, MapPin, CheckCircle2, Minus, Plus, Search, ShoppingCart, LocateFixed, Loader2 } from "lucide-react";
+import { Camera, User, LogOut, Clock, CheckCircle2, Minus, Plus, Search, ShoppingCart, LocateFixed, Loader2 } from "lucide-react";
 import { Shell } from "@/components/dm/Shell";
 import { BottomMenu, type BottomTab } from "@/components/dm/BottomMenu";
 import { productImages } from "@/lib/productImages";
@@ -55,7 +55,7 @@ function CustomerPage() {
     setLocating(true);
     try {
       const p = await locateMe(lang); setHere(p);
-      toast.success(p.address ? `📍 ${p.address}` : tr("आपकी जगह मिल गई", "Location found"));
+      if (!p.address) toast.success(tr("आपकी जगह मिल गई", "Location found"));
     } catch { toast.error(tr("आपकी जगह नहीं मिल पाई। जगह की अनुमति दीजिए।", "Couldn't get your location. Please allow location access.")); }
     finally { setLocating(false); }
   };
@@ -98,21 +98,7 @@ function CustomerPage() {
 
   return (
     <Shell
-      center={
-        <label className="relative ml-auto flex h-8 w-10 max-w-52 items-center justify-center gap-0 sm:gap-1.5 rounded-md border border-input bg-background shadow-sm sm:ml-0 sm:h-auto sm:w-full sm:justify-start sm:rounded-lg sm:px-2 sm:py-1 hover:border-primary">
-          <MapPin className="size-4 shrink-0 text-primary" />
-          <span className="min-w-0 sm:flex-1">
-            <span className="hidden whitespace-nowrap sm:block text-[10px] leading-tight font-semibold uppercase tracking-wide text-muted-foreground">{tr("यहाँ पहुँचाएँ", "Deliver to")}</span>
-            <select aria-label={tr("मोहल्ला", "Area")} value={zoneId} onChange={(e) => setZoneId(e.target.value)} className="absolute inset-0 w-full cursor-pointer opacity-0 sm:static sm:truncate sm:bg-transparent sm:opacity-100 font-display text-sm font-bold leading-tight outline-hidden">
-              {state.zones.filter((z) => z.serviceable).map((z) => <option key={z.id} value={z.id}>{tx(z.name)}</option>)}
-            </select>
-          </span>
-        </label>
-      }
       actions={<>
-        <Button variant="outline" className="h-8 w-10 px-0 sm:h-9 sm:w-9" onClick={() => void fetchHere()} disabled={locating} aria-label={tr("मेरी जगह पता करें", "Detect my location")} title={here?.address ?? tr("मेरी जगह पता करें", "Detect my location")}>
-          {locating ? <Loader2 className="size-4 animate-spin" /> : <LocateFixed className={cn("size-4", here ? "text-success" : "text-primary")} />}
-        </Button>
         <Button variant="outline" className="h-8 w-10 gap-1 px-0 sm:h-9 sm:w-auto sm:px-3" onClick={() => setLang(lang === "hi" ? "en" : "hi")} aria-label={lang === "hi" ? "Switch to English" : "हिंदी में बदलें"}>
           <Languages className="size-4 text-primary" /> <span className="text-xs font-bold sm:text-sm">{lang === "hi" ? "EN" : "हिं"}</span>
         </Button>
@@ -134,6 +120,14 @@ function CustomerPage() {
       ) : (
         <>
       {tracked.map((o) => <Tracker key={o.id} order={o} onCancel={() => actions.cancelOrder(o.id)} />)}
+
+      <button type="button" onClick={() => void fetchHere()} disabled={locating} className="mb-3 grid w-full grid-cols-[auto_minmax(0,1fr)] items-center gap-2 rounded-xl border bg-card px-3 py-2 text-left hover:border-primary">
+        {locating ? <Loader2 className="size-5 animate-spin text-primary" /> : <LocateFixed className={cn("size-5", here ? "text-success" : "text-primary")} />}
+        <span className="min-w-0">
+          <span className="block text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">{tr("यहाँ पहुँचाएँ", "Deliver to")}</span>
+          <span className="block truncate text-sm font-semibold">{locating ? tr("जगह ढूँढ रहे हैं…", "Detecting location…") : here?.address ? `📍 ${here.address}` : tr("अपनी जगह पता करने के लिए दबाइए", "Tap to detect your location")}</span>
+        </span>
+      </button>
 
       <div className="grid grid-cols-2 gap-2 rounded-2xl bg-muted p-1">
         {(["food", "grocery"] as const).map((t) => (
