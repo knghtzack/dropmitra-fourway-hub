@@ -76,7 +76,7 @@ function CustomerPage() {
   return (
     <Shell
       center={
-        <label className="relative flex w-fit max-w-52 items-center gap-1.5 rounded-lg border bg-background p-2 sm:w-full sm:px-2 sm:py-1 hover:border-primary">
+        <label className="relative ml-auto flex h-9 w-[50px] max-w-52 items-center justify-center gap-1.5 rounded-md border border-input bg-background shadow-sm sm:ml-0 sm:h-auto sm:w-full sm:justify-start sm:rounded-lg sm:px-2 sm:py-1 hover:border-primary">
           <MapPin className="size-4 shrink-0 text-primary" />
           <span className="min-w-0 sm:flex-1">
             <span className="hidden whitespace-nowrap sm:block text-[10px] leading-tight font-semibold uppercase tracking-wide text-muted-foreground">Deliver karein</span>
