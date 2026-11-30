@@ -16,6 +16,8 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
+import { supabase } from "@/integrations/supabase/client";
+import { useSession, loadProfile, saveProfile, phoneToEmail } from "@/lib/account";
 import { useLang, useTx } from "@/lib/i18n";
 import { Languages } from "lucide-react";
 
@@ -395,41 +397,97 @@ function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; chi
 function ProfileSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
   const { t: tr } = useLang(); const tx = useTx();
   const { state, update } = useDM();
+  const { session } = useSession();
   const pr = state.profile;
   const [f, setF] = useState(pr);
+  const [mode, setMode] = useState<"login" | "signup">("login");
+  const [auth, setAuth] = useState({ name: "", phone: "", password: "" });
+  const [busy, setBusy] = useState(false);
+  const uid = session?.user.id;
+  useEffect(() => {
+    if (!uid) return;
+    void loadProfile(uid).then((p) => { if (p) { update((s) => ({ ...s, profile: p })); setF(p); } });
+  }, [uid, update]);
   const set = (k: keyof typeof f, v: string) => setF((x) => ({ ...x, [k]: v }));
   const valid = f.name.trim() && /^\d{10}$/.test(f.phone);
   const history = pr.phone ? state.orders.filter((o) => o.phone === pr.phone) : [];
+  const authValid = /^\d{10}$/.test(auth.phone) && auth.password.length >= 6 && (mode === "login" || auth.name.trim());
+
+  const submitAuth = async () => {
+    setBusy(true);
+    const email = phoneToEmail(auth.phone);
+    const { error } = mode === "signup"
+      ? await supabase.auth.signUp({ email, password: auth.password, options: { data: { name: auth.name.trim(), phone: auth.phone } } })
+      : await supabase.auth.signInWithPassword({ email, password: auth.password });
+    setBusy(false);
+    if (error) {
+      const msg = /already registered/i.test(error.message) ? tr("यह नंबर पहले से पंजीकृत है। लॉग इन कीजिए।", "This number is already registered. Please log in.")
+        : /invalid login/i.test(error.message) ? tr("मोबाइल नंबर या पासवर्ड ग़लत है।", "Wrong mobile number or password.")
+        : /pwned|weak|compromised/i.test(error.message) ? tr("यह पासवर्ड असुरक्षित है, कोई दूसरा चुनिए।", "This password is unsafe, choose another.")
+        : tr("कुछ गड़बड़ हुई, फिर कोशिश कीजिए।", "Something went wrong, please try again.");
+      toast.error(msg); return;
+    }
+    setAuth({ name: "", phone: "", password: "" });
+    toast.success(mode === "signup" ? tr("खाता बन गया!", "Account created!") : tr("आप लॉग इन हो गए", "You are logged in"));
+  };
+
+  const logout = async () => {
+    await supabase.auth.signOut();
+    const empty = { name: "", phone: "", zoneId: "z1", landmark: "" };
+    update((s) => ({ ...s, profile: empty })); setF(empty); setMode("login");
+  };
+
   return (
     <Sheet open={open} onOpenChange={(o) => { if (o) setF(pr); onOpenChange(o); }}>
       <SheetContent className="w-full overflow-y-auto sm:max-w-md">
-        <SheetHeader><SheetTitle className="font-display text-2xl">{pr.name ? `${tr("नमस्ते", "Hello")}, ${pr.name}` : tr("मेरा खाता", "My Account")}</SheetTitle></SheetHeader>
+        <SheetHeader><SheetTitle className="font-display text-2xl">{session && pr.name ? `${tr("नमस्ते", "Hello")}, ${pr.name}` : tr("मेरा खाता", "My Account")}</SheetTitle></SheetHeader>
+        {!session ? (
+          <form className="grid gap-2 px-4 pb-6" onSubmit={(e) => { e.preventDefault(); if (authValid && !busy) void submitAuth(); }}>
+            <div className="mb-2 grid grid-cols-2 gap-1 rounded-xl bg-muted p-1">
+              {(["login", "signup"] as const).map((m) => (
+                <button key={m} type="button" onClick={() => setMode(m)} className={cn("rounded-lg py-2 text-sm font-semibold", mode === m ? "bg-card shadow-sm" : "text-muted-foreground")}>
+                  {m === "login" ? tr("लॉग इन", "Log in") : tr("नया खाता", "Sign up")}
+                </button>
+              ))}
+            </div>
+            {mode === "signup" && <><Label htmlFor="au-nm">{tr("नाम", "Name")}</Label><Input id="au-nm" autoComplete="name" value={auth.name} onChange={(e) => setAuth((a) => ({ ...a, name: e.target.value }))} /></>}
+            <Label htmlFor="au-ph">{tr("मोबाइल नंबर", "Mobile number")}</Label>
+            <Input id="au-ph" inputMode="numeric" autoComplete="tel" maxLength={10} value={auth.phone} onChange={(e) => setAuth((a) => ({ ...a, phone: e.target.value.replace(/\D/g, "") }))} />
+            <Label htmlFor="au-pw">{tr("पासवर्ड", "Password")}</Label>
+            <Input id="au-pw" type="password" autoComplete={mode === "login" ? "current-password" : "new-password"} value={auth.password} onChange={(e) => setAuth((a) => ({ ...a, password: e.target.value }))} />
+            <p className="text-xs text-muted-foreground">{tr("कम से कम 6 अक्षर", "At least 6 characters")}</p>
+            <Button type="submit" disabled={!authValid || busy}>{busy ? tr("रुकिए…", "Please wait…") : mode === "login" ? tr("लॉग इन करें", "Log in") : tr("खाता बनाएँ", "Create account")}</Button>
+          </form>
+        ) : (
         <div className="space-y-4 px-4 pb-6">
           <div className="grid gap-2">
             <Label htmlFor="pf-nm">{tr("नाम", "Name")}</Label><Input id="pf-nm" value={f.name} onChange={(e) => set("name", e.target.value)} />
-            <Label htmlFor="pf-ph">{tr("मोबाइल नंबर", "Mobile number")}</Label><Input id="pf-ph" inputMode="numeric" maxLength={10} value={f.phone} onChange={(e) => set("phone", e.target.value.replace(/\D/g, ""))} />
+            <Label htmlFor="pf-ph">{tr("मोबाइल नंबर", "Mobile number")}</Label><Input id="pf-ph" value={f.phone} disabled />
             <Label htmlFor="pf-zn">{tr("मेरा मोहल्ला", "My area")}</Label>
             <select id="pf-zn" value={f.zoneId} onChange={(e) => set("zoneId", e.target.value)} className="h-9 rounded-md border bg-background px-2">
               {state.zones.map((z) => <option key={z.id} value={z.id}>{tx(z.name)}</option>)}
             </select>
             <Label htmlFor="pf-lm">{tr("घर की पहचान", "Home landmark")}</Label><Input id="pf-lm" placeholder={tr("हनुमान मंदिर के पीछे, नीला फाटक", "Behind Hanuman Temple, blue gate")} value={f.landmark} onChange={(e) => set("landmark", e.target.value)} />
-            <Button disabled={!valid} onClick={() => { update((s) => ({ ...s, profile: f })); toast.success(tr("खाता सहेज लिया गया", "Profile saved")); }}>{tr("सहेजें", "Save")}</Button>
+            <Button disabled={!valid || busy} onClick={async () => {
+              if (!uid) return; setBusy(true); const { error } = await saveProfile(uid, f); setBusy(false);
+              if (error) { toast.error(tr("सहेज नहीं पाए, फिर कोशिश कीजिए।", "Couldn't save, please try again.")); return; }
+              update((s) => ({ ...s, profile: f })); toast.success(tr("खाता सहेज लिया गया", "Profile saved"));
+            }}>{tr("सहेजें", "Save")}</Button>
           </div>
-          {pr.phone && (
-            <div>
-              <h3 className="font-display text-lg font-bold">{tr("मेरे ऑर्डर", "My Orders")}</h3>
-              {history.length === 0 ? <p className="text-sm text-muted-foreground">{tr("अभी तक कोई ऑर्डर नहीं।", "No orders yet.")}</p>
-                : history.map((o) => (
-                  <div key={o.id} className="mt-2 flex justify-between rounded-lg border p-2 text-sm">
-                    <span>#{o.number} · {o.items.length} {tr("सामान", "items")}</span><span>{rupee(o.grandTotal)} · {tx(o.status)}</span>
-                  </div>
-                ))}
-              <Button variant="ghost" className="mt-3" onClick={() => { update((s) => ({ ...s, profile: { name: "", phone: "", zoneId: "z1", landmark: "" } })); setF({ name: "", phone: "", zoneId: "z1", landmark: "" }); }}>
-                <LogOut className="size-4" /> {tr("बाहर निकलें", "Log out")}
-              </Button>
-            </div>
-          )}
+          <div>
+            <h3 className="font-display text-lg font-bold">{tr("मेरे ऑर्डर", "My Orders")}</h3>
+            {history.length === 0 ? <p className="text-sm text-muted-foreground">{tr("अभी तक कोई ऑर्डर नहीं।", "No orders yet.")}</p>
+              : history.map((o) => (
+                <div key={o.id} className="mt-2 flex justify-between rounded-lg border p-2 text-sm">
+                  <span>#{o.number} · {o.items.length} {tr("सामान", "items")}</span><span>{rupee(o.grandTotal)} · {tx(o.status)}</span>
+                </div>
+              ))}
+            <Button variant="ghost" className="mt-3" onClick={() => void logout()}>
+              <LogOut className="size-4" /> {tr("बाहर निकलें", "Log out")}
+            </Button>
+          </div>
         </div>
+        )}
       </SheetContent>
     </Sheet>
   );
