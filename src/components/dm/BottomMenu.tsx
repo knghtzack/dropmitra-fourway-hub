@@ -56,7 +56,7 @@ export function BottomMenu({
   const { t } = useLang();
   return (
     <nav
-      aria-label="Mukhya menu"
+      aria-label={t("मुख्य मेन्यू", "Main menu")}
       className="fixed inset-x-0 bottom-0 z-30 border-t bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur"
     >
       <div className="mx-auto grid max-w-3xl grid-cols-5">
@@ -64,13 +64,13 @@ export function BottomMenu({
         <Item icon={<Search className="size-5" />} label={t("खोजें", "Search")} active={view === "search"} onClick={() => onView("search")} />
         <Item
           icon={<ReceiptText className="size-5" />}
-          label="Orders"
+          label={t("ऑर्डर", "Orders")}
           active={view === "orders"}
           badge={activeOrders}
           onClick={() => onView("orders")}
         />
-        <Item icon={<ShoppingCart className="size-5" />} label="Cart" badge={cartCount} onClick={onCart} />
-        <Item icon={<User className="size-5" />} label="Account" onClick={onAccount} />
+        <Item icon={<ShoppingCart className="size-5" />} label={t("थैला", "Cart")} badge={cartCount} onClick={onCart} />
+        <Item icon={<User className="size-5" />} label={t("खाता", "Account")} onClick={onAccount} />
       </div>
     </nav>
   );

@@ -5,7 +5,7 @@ import { Camera, User, LogOut, Clock, MapPin, CheckCircle2, Minus, Plus, Search,
 import { Shell } from "@/components/dm/Shell";
 import { BottomMenu, type BottomTab } from "@/components/dm/BottomMenu";
 import { VoiceRecorder } from "@/components/dm/VoiceRecorder";
-import { useDM, statusLabel, paymentLabel, type CartLine, type Order } from "@/lib/store";
+import { useDM, type CartLine, type Order } from "@/lib/store";
 import { allowedPayments, codToCollect, FOOD_MOV, GROCERY_MOV, quote, rupee, type PaymentMode } from "@/lib/pricing";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -14,7 +14,7 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
-import { useLang } from "@/lib/i18n";
+import { useLang, useTx } from "@/lib/i18n";
 import { Languages } from "lucide-react";
 
 export const Route = createFileRoute("/customer")({
@@ -34,6 +34,7 @@ export const Route = createFileRoute("/customer")({
 function CustomerPage() {
   const { state, actions, update } = useDM();
   const { lang, setLang, t: tr } = useLang();
+  const tx = useTx();
   const [zoneId, setZoneId] = useState(state.profile.zoneId);
   const [profileOpen, setProfileOpen] = useState(false);
   const [view, setView] = useState<BottomTab>("home");
@@ -76,7 +77,7 @@ function CustomerPage() {
       c.width = img.width * k; c.height = img.height * k; c.getContext("2d")?.drawImage(img, 0, 0, c.width, c.height);
       const image = c.toDataURL("image/jpeg", 0.7);
       update((s) => ({ ...s, parchis: [{ id: Math.random().toString(36).slice(2), customerName: "Customer", phone: "", zoneId, image, status: "NEW", createdAt: Date.now() }, ...s.parchis] }));
-      toast.success("Parchi mil gayi! Admin bill bana kar aapko bhejega.");
+      toast.success(tr("पर्ची मिल गई! संचालक बिल बनाकर आपको भेजेंगे।", "List received! The admin will send you a bill."));
     };
     img.src = URL.createObjectURL(f);
   };
@@ -90,8 +91,8 @@ function CustomerPage() {
           <MapPin className="size-4 shrink-0 text-primary" />
           <span className="min-w-0 sm:flex-1">
             <span className="hidden whitespace-nowrap sm:block text-[10px] leading-tight font-semibold uppercase tracking-wide text-muted-foreground">{tr("यहाँ पहुँचाएँ", "Deliver to")}</span>
-            <select aria-label="Mohalla" value={zoneId} onChange={(e) => setZoneId(e.target.value)} className="absolute inset-0 w-full cursor-pointer opacity-0 sm:static sm:truncate sm:bg-transparent sm:opacity-100 font-display text-sm font-bold leading-tight outline-hidden">
-              {state.zones.filter((z) => z.serviceable).map((z) => <option key={z.id} value={z.id}>{z.name}</option>)}
+            <select aria-label={tr("मोहल्ला", "Area")} value={zoneId} onChange={(e) => setZoneId(e.target.value)} className="absolute inset-0 w-full cursor-pointer opacity-0 sm:static sm:truncate sm:bg-transparent sm:opacity-100 font-display text-sm font-bold leading-tight outline-hidden">
+              {state.zones.filter((z) => z.serviceable).map((z) => <option key={z.id} value={z.id}>{tx(z.name)}</option>)}
             </select>
           </span>
         </label>
@@ -100,17 +101,17 @@ function CustomerPage() {
         <Button variant="outline" className="h-8 w-10 gap-1 px-0 sm:h-9 sm:w-auto sm:px-3" onClick={() => setLang(lang === "hi" ? "en" : "hi")} aria-label={lang === "hi" ? "Switch to English" : "हिंदी में बदलें"}>
           <Languages className="size-4 text-primary" /> <span className="text-xs font-bold sm:text-sm">{lang === "hi" ? "EN" : "हिं"}</span>
         </Button>
-        <span className="hidden items-center gap-1 rounded-full bg-success-soft px-3 py-1.5 text-sm font-semibold md:flex"><Clock className="size-4 text-success" /> {zone.mins}–{zone.mins + 10} min</span>
-        <Button variant="outline" className="h-8 w-10 px-0 sm:h-9 sm:w-auto sm:px-4" onClick={() => setProfileOpen(true)} aria-label="Profile">
+        <span className="hidden items-center gap-1 rounded-full bg-success-soft px-3 py-1.5 text-sm font-semibold md:flex"><Clock className="size-4 text-success" /> {zone.mins}–{zone.mins + 10} {tr("मिनट", "min")}</span>
+        <Button variant="outline" className="h-8 w-10 px-0 sm:h-9 sm:w-auto sm:px-4" onClick={() => setProfileOpen(true)} aria-label={tr("खाता", "Profile")}>
           <User className="size-4 sm:size-5" /> <span className="hidden max-w-24 truncate sm:inline">{state.profile.name || tr("खाता", "Account")}</span>
         </Button>
-        <Button variant="outline" className="relative h-8 w-10 px-0 sm:h-9 sm:w-auto sm:px-4" onClick={() => count > 0 && setOpen(true)} aria-label="Cart">
+        <Button variant="outline" className="relative h-8 w-10 px-0 sm:h-9 sm:w-auto sm:px-4" onClick={() => count > 0 && setOpen(true)} aria-label={tr("थैला", "Cart")}>
           <ShoppingCart className="size-4 sm:size-5" />
           {count > 0 && <span className="absolute -right-2 -top-2 grid size-5 place-items-center rounded-full bg-primary text-xs font-bold text-primary-foreground">{count}</span>}
         </Button>
       </>}
     >
-      {state.rainSurge && <div className="mb-3 rounded-lg bg-warning-soft px-3 py-2 text-sm">🌧️ Baarish chal rahi hai — delivery fee mein +₹15 jud gaya hai.</div>}
+      {state.rainSurge && <div className="mb-3 rounded-lg bg-warning-soft px-3 py-2 text-sm">{tr("🌧️ बारिश हो रही है — पहुँचाने के शुल्क में ₹15 जुड़ गए हैं।", "🌧️ It's raining — ₹15 added to the delivery fee.")}</div>}
       {state.broadcasts[0] && <div className="mb-3 rounded-lg bg-secondary px-3 py-2 text-sm">📢 {state.broadcasts[0].text}</div>}
 
       {view === "orders" ? (
@@ -141,8 +142,8 @@ function CustomerPage() {
         {state.shops.filter((sh) => sh.type === tab).map((sh) => (
           <button key={sh.id} onClick={() => setShopSel(shopSel === sh.id ? null : sh.id)}
             className={cn("min-w-44 shrink-0 rounded-xl border bg-card p-3 text-left", shopSel === sh.id && "border-primary bg-secondary", !sh.open && "opacity-50")}>
-            <div className="truncate font-semibold">{sh.name}</div>
-            <div className="text-sm text-muted-foreground">{sh.address}{!sh.open && tr(" · बंद", " · Closed")}</div>
+            <div className="truncate font-semibold">{tx(sh.name)}</div>
+            <div className="text-sm text-muted-foreground">{tx(sh.address)}{!sh.open && tr(" · बंद", " · Closed")}</div>
             <Rating r={sh.rating} n={sh.ratingCount} />
           </button>
         ))}
@@ -152,14 +153,14 @@ function CustomerPage() {
 
       <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
         {[null, ...new Set(state.products.filter((p) => shopOf(p.shopId)?.type === tab).map((p) => p.category))].map((c) => (
-          <Chip key={c ?? "all"} on={cat === c} onClick={() => setCat(c)}>{c ?? tr("सब", "All")}</Chip>
+          <Chip key={c ?? "all"} on={cat === c} onClick={() => setCat(c)}>{c ? tx(c) : tr("सब", "All")}</Chip>
         ))}
       </div>
       {tab === "food" && (
         <div className="mt-2 flex gap-2">
           <Chip on={diet === "all"} onClick={() => setDiet("all")}>{tr("सब", "All")}</Chip>
-          <Chip on={diet === "veg"} onClick={() => setDiet("veg")}><span className="size-3 rounded-sm border-2 border-success" /> Veg</Chip>
-          <Chip on={diet === "nonveg"} onClick={() => setDiet("nonveg")}><span className="size-3 rounded-sm border-2 border-destructive" /> Non-Veg</Chip>
+          <Chip on={diet === "veg"} onClick={() => setDiet("veg")}><span className="size-3 rounded-sm border-2 border-success" /> {tr("शाकाहारी", "Veg")}</Chip>
+          <Chip on={diet === "nonveg"} onClick={() => setDiet("nonveg")}><span className="size-3 rounded-sm border-2 border-destructive" /> {tr("मांसाहारी", "Non-Veg")}</Chip>
         </div>
       )}
 
@@ -181,19 +182,19 @@ function CustomerPage() {
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
                   <span className={cn("size-3 shrink-0 rounded-sm border-2", p.veg ? "border-success" : "border-destructive")} />
-                  <span className="truncate font-semibold">{p.name}</span>
-                  {p.bestseller && <Badge variant="secondary">Bestseller</Badge>}
+                  <span className="truncate font-semibold">{tx(p.name)}</span>
+                  {p.bestseller && <Badge variant="secondary">{tr("लोकप्रिय", "Bestseller")}</Badge>}
                 </div>
-                <div className="text-sm text-muted-foreground">{sh?.name} · {p.category}</div>
-                {tab === "food" ? <Rating r={p.rating} n={p.ratingCount} /> : sh && <Rating r={sh.rating} n={sh.ratingCount} label="Seller" />}
+                <div className="text-sm text-muted-foreground">{sh ? tx(sh.name) : ""} · {tx(p.category)}</div>
+                {tab === "food" ? <Rating r={p.rating} n={p.ratingCount} /> : sh && <Rating r={sh.rating} n={sh.ratingCount} label={tr("विक्रेता", "Seller")} />}
                 <div className="mt-1"><b>{rupee(p.appPrice)}</b> {p.mrp > p.appPrice && <s className="text-sm text-muted-foreground">{rupee(p.mrp)}</s>}</div>
               </div>
               {off ? <span className="text-sm">{sh?.open ? tr("सामान ख़त्म", "Out of stock") : tr("दुकान बंद", "Shop closed")}</span>
-                : qty(p.id) === 0 ? <Button onClick={() => setQty(p.id, 1)}>Add</Button>
+                : qty(p.id) === 0 ? <Button onClick={() => setQty(p.id, 1)}>{tr("जोड़ें", "Add")}</Button>
                 : <div className="flex items-center gap-2 rounded-md border">
-                    <Button size="icon" variant="ghost" onClick={() => setQty(p.id, qty(p.id) - 1)} aria-label="Kam"><Minus className="size-4" /></Button>
+                    <Button size="icon" variant="ghost" onClick={() => setQty(p.id, qty(p.id) - 1)} aria-label={tr("कम करें", "Decrease")}><Minus className="size-4" /></Button>
                     <b>{qty(p.id)}</b>
-                    <Button size="icon" variant="ghost" onClick={() => setQty(p.id, qty(p.id) + 1)} aria-label="Zyada"><Plus className="size-4" /></Button>
+                    <Button size="icon" variant="ghost" onClick={() => setQty(p.id, qty(p.id) + 1)} aria-label={tr("बढ़ाएँ", "Increase")}><Plus className="size-4" /></Button>
                   </div>}
             </div>
           );
@@ -204,7 +205,7 @@ function CustomerPage() {
 
       {count > 0 && (
         <button onClick={() => setOpen(true)} className="fixed inset-x-4 bottom-20 z-20 mx-auto flex max-w-3xl items-center gap-3 rounded-2xl bg-primary px-5 py-4 text-primary-foreground shadow-pop">
-          <ShoppingCart className="size-4 sm:size-5" /> <b>{count} item</b> <span className="ml-auto font-display text-lg font-bold">{tr("थैला देखें →", "View cart →")}</span>
+          <ShoppingCart className="size-4 sm:size-5" /> <b>{count} {tr("सामान", count === 1 ? "item" : "items")}</b> <span className="ml-auto font-display text-lg font-bold">{tr("थैला देखें →", "View cart →")}</span>
         </button>
       )}
       <BottomMenu
@@ -222,14 +223,15 @@ function CustomerPage() {
 }
 
 function OrdersPanel({ myOrders }: { myOrders: number[] }) {
+  const { t: tr } = useLang(); const tx = useTx();
   const { state, actions } = useDM();
   const mine = state.orders.filter((o) => myOrders.includes(o.number) || (state.profile.phone && o.phone === state.profile.phone));
   return (
     <div className="space-y-3 pb-24">
-      <h2 className="font-display text-xl font-bold">Mere Orders</h2>
+      <h2 className="font-display text-xl font-bold">{tr("मेरे ऑर्डर", "My Orders")}</h2>
       {mine.length === 0 && (
         <p className="py-8 text-center text-muted-foreground">
-          {state.profile.phone ? "Abhi tak koi order nahi. Ghar ja kar kuch add kijiye." : "Profile mein mobile number bhariye, phir yahan orders dikhenge."}
+          {state.profile.phone ? tr("अभी तक कोई ऑर्डर नहीं। होम पर जाकर कुछ जोड़िए।", "No orders yet. Go Home and add something.") : tr("खाते में मोबाइल नंबर भरिए, फिर यहाँ ऑर्डर दिखेंगे।", "Add your mobile number in your profile to see orders here.")}
         </p>
       )}
       {mine.map((o) => <Tracker key={o.id} order={o} onCancel={() => actions.cancelOrder(o.id)} />)}
@@ -238,24 +240,26 @@ function OrdersPanel({ myOrders }: { myOrders: number[] }) {
 }
 
 function Tracker({ order: o, onCancel }: { order: Order; onCancel: () => void }) {
-  const steps = ["Order Placed", "Dukaan par taiyaar", "Rider ne utha liya", "Delivered"];
+  const { t: tr } = useLang(); const tx = useTx();
+  const steps = [tr("ऑर्डर हुआ", "Order placed"), tr("दुकान पर तैयार", "Ready at shop"), tr("सवार ने उठाया", "Picked up"), tr("पहुँच गया", "Delivered")];
   const idx = o.status === "DELIVERED" ? 3 : o.status === "OUT_FOR_DELIVERY" ? 2 : o.status === "AWAITING_PARTNER_CONFIRM" ? 0 : 1;
   const bad = o.status === "REJECTED_BY_PARTNER" || o.status === "CANCELLED";
   return (
     <div className="mb-4 rounded-2xl border bg-card p-4">
-      <div className="flex items-center justify-between"><b className="font-display text-lg">Order #{o.number}</b><span className="text-sm">{rupee(o.grandTotal)}</span></div>
-      <p className={cn("text-sm", bad ? "text-destructive" : "text-muted-foreground")}>{statusLabel[o.status]}</p>
+      <div className="flex items-center justify-between"><b className="font-display text-lg">{tr("ऑर्डर", "Order")} #{o.number}</b><span className="text-sm">{rupee(o.grandTotal)}</span></div>
+      <p className={cn("text-sm", bad ? "text-destructive" : "text-muted-foreground")}>{tx(o.status)}</p>
       {!bad && <div className="mt-3 grid grid-cols-4 gap-1">
         {steps.map((s, i) => <div key={s} className="text-center text-xs"><div className={cn("mb-1 h-1.5 rounded-full", i <= idx ? "bg-success" : "bg-muted")} />{s}</div>)}
       </div>}
-      {o.status === "AWAITING_PARTNER_CONFIRM" && <Button variant="outline" size="sm" className="mt-3" onClick={onCancel}>Cancel karein (dukaan ke accept se pehle)</Button>}
-      {o.status === "LOCKED_PREPARING" && o.type !== "grocery_only" && <p className="mt-3 rounded-lg bg-warning-soft p-2 text-sm">🔒 Khana banna shuru ho chuka hai — ab yeh order cancel ya refund nahi ho sakta.</p>}
-      {o.status === "OUT_FOR_DELIVERY" && <a href="tel:9000000099" className="mt-3 inline-block text-sm font-semibold text-primary">📞 Rider ko call karein</a>}
+      {o.status === "AWAITING_PARTNER_CONFIRM" && <Button variant="outline" size="sm" className="mt-3" onClick={onCancel}>{tr("रद्द करें (दुकान के स्वीकार करने से पहले)", "Cancel (before the shop accepts)")}</Button>}
+      {o.status === "LOCKED_PREPARING" && o.type !== "grocery_only" && <p className="mt-3 rounded-lg bg-warning-soft p-2 text-sm">{tr("🔒 खाना बनना शुरू हो चुका है — अब यह ऑर्डर रद्द या वापस नहीं हो सकता।", "🔒 Cooking has started — this order can no longer be cancelled or refunded.")}</p>}
+      {o.status === "OUT_FOR_DELIVERY" && <a href="tel:9000000099" className="mt-3 inline-block text-sm font-semibold text-primary">{tr("📞 सवार को फ़ोन करें", "📞 Call rider")}</a>}
     </div>
   );
 }
 
 function Checkout({ open, onOpenChange, cart, zoneId, onPlaced }: { open: boolean; onOpenChange: (o: boolean) => void; cart: CartLine[]; zoneId: string; onPlaced: (n: number) => void }) {
+  const { t: tr, lang } = useLang(); const tx = useTx();
   const { state, actions } = useDM();
   const [name, setName] = useState(state.profile.name); const [phone, setPhone] = useState(state.profile.phone);
   const [landmark, setLandmark] = useState(state.profile.landmark);
@@ -278,47 +282,47 @@ function Checkout({ open, onOpenChange, cart, zoneId, onPlaced }: { open: boolea
   const valid = name.trim() && /^\d{10}$/.test(phone) && landmark.trim() && !qt.groceryBelowMov;
   const place = () => {
     const n = actions.placeOrder({ cart, zoneId, customerName: name, phone, landmark, payment: mode, ...(voice ? { voiceNote: voice } : {}), ...(note ? { customNote: note } : {}) });
-    toast.success(mode === "UPI_PREPAID" ? "UPI payment safal! Order dukaan ko bhej diya." : "Order ho gaya! Dukaan ko bhej diya.");
+    toast.success(mode === "UPI_PREPAID" ? tr("यूपीआई भुगतान सफल! ऑर्डर दुकान को भेज दिया।", "UPI payment successful! Order sent to the shop.") : tr("ऑर्डर हो गया! दुकान को भेज दिया।", "Order placed! Sent to the shop."));
     if (n) onPlaced(n);
   };
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent className="w-full overflow-y-auto sm:max-w-md">
-        <SheetHeader><SheetTitle className="font-display text-2xl">Aapka Cart</SheetTitle></SheetHeader>
+        <SheetHeader><SheetTitle className="font-display text-2xl">{tr("आपका थैला", "Your Cart")}</SheetTitle></SheetHeader>
         <div className="space-y-4 px-4 pb-6">
           <div className="space-y-1 text-sm">
-            {lines.map((l) => <div key={l.p.id} className="flex justify-between"><span>{l.qty} × {l.p.name}</span><span>{rupee(l.qty * l.appPrice)}</span></div>)}
+            {lines.map((l) => <div key={l.p.id} className="flex justify-between"><span>{l.qty} × {tx(l.p.name)}</span><span>{rupee(l.qty * l.appPrice)}</span></div>)}
             <hr className="my-2" />
-            <Row k="Items" v={qt.itemsTotal} />
-            <Row k={qt.fee === 15 ? `Small Cart Fee (₹${FOOD_MOV} se kam khana)` : "Packaging / Handling"} v={qt.fee} />
-            <Row k={`Delivery (${zone.name}${qt.type === "combined" ? ", combined 2-stop" : ""}${state.rainSurge ? ", baarish" : ""})`} v={qt.deliveryFee} />
-            <div className="flex justify-between font-display text-xl font-bold"><span>Total</span><span>{rupee(qt.grandTotal)}</span></div>
+            <Row k={tr("सामान", "Items")} v={qt.itemsTotal} />
+            <Row k={qt.fee === 15 ? tr(`छोटे ऑर्डर का शुल्क (₹${FOOD_MOV} से कम खाना)`, `Small cart fee (food under ₹${FOOD_MOV})`) : tr("पैकिंग / संभाल", "Packaging / Handling")} v={qt.fee} />
+            <Row k={`${tr("पहुँचाई", "Delivery")} (${tx(zone.name)}${qt.type === "combined" ? tr(", दो दुकानें", ", combined 2-stop") : ""}${state.rainSurge ? tr(", बारिश", ", rain") : ""})`} v={qt.deliveryFee} />
+            <div className="flex justify-between font-display text-xl font-bold"><span>{tr("कुल", "Total")}</span><span>{rupee(qt.grandTotal)}</span></div>
           </div>
-          {qt.groceryBelowMov && <p className="rounded-lg bg-destructive-soft p-2 text-sm">Rashan ka kam se kam order ₹{GROCERY_MOV} hai. Thoda aur add kijiye.</p>}
+          {qt.groceryBelowMov && <p className="rounded-lg bg-destructive-soft p-2 text-sm">{tr(`राशन का कम से कम ऑर्डर ₹${GROCERY_MOV} है। थोड़ा और जोड़िए।`, `Minimum grocery order is ₹${GROCERY_MOV}. Please add a little more.`)}</p>}
           <div className="grid gap-2">
-            <Label htmlFor="nm">Naam</Label><Input id="nm" value={name} onChange={(e) => setName(e.target.value)} />
-            <Label htmlFor="ph">Mobile number</Label><Input id="ph" inputMode="numeric" maxLength={10} value={phone} onChange={(e) => setPhone(e.target.value.replace(/\D/g, ""))} />
-            <Label htmlFor="lm">Landmark / Ghar ki pehchaan</Label><Input id="lm" placeholder="Hanuman Mandir ke peeche, neela gate" value={landmark} onChange={(e) => setLandmark(e.target.value)} />
+            <Label htmlFor="nm">{tr("नाम", "Name")}</Label><Input id="nm" value={name} onChange={(e) => setName(e.target.value)} />
+            <Label htmlFor="ph">{tr("मोबाइल नंबर", "Mobile number")}</Label><Input id="ph" inputMode="numeric" maxLength={10} value={phone} onChange={(e) => setPhone(e.target.value.replace(/\D/g, ""))} />
+            <Label htmlFor="lm">{tr("घर की पहचान", "Landmark")}</Label><Input id="lm" placeholder={tr("हनुमान मंदिर के पीछे, नीला फाटक", "Behind Hanuman Temple, blue gate")} value={landmark} onChange={(e) => setLandmark(e.target.value)} />
             <VoiceRecorder value={voice} onChange={setVoice} />
-            <Label htmlFor="nt">Kuch aur chahiye?</Label><Textarea id="nt" placeholder="Raste se 1 packet Parle-G ya Odomos add kar dena" value={note} onChange={(e) => setNote(e.target.value)} />
+            <Label htmlFor="nt">{tr("कुछ और चाहिए?", "Need anything else?")}</Label><Textarea id="nt" placeholder={tr("रास्ते से 1 पैकेट पारले-जी या ओडोमॉस ले आना", "Pick up 1 pack of Parle-G or Odomos on the way")} value={note} onChange={(e) => setNote(e.target.value)} />
           </div>
           <div className="space-y-2">
-            <Label>Payment</Label>
+            <Label>{tr("भुगतान", "Payment")}</Label>
             {(["UPI_PREPAID", "GROCERY_COD", "SPLIT_UPI_COD"] as PaymentMode[]).map((m) => {
               const ok = allowed.includes(m);
               if (!ok && m !== "GROCERY_COD") return null;
               return (
                 <label key={m} className={cn("flex items-center gap-2 rounded-lg border p-3", mode === m && "border-primary bg-secondary", !ok && "opacity-50")}>
-                  <input type="radio" disabled={!ok} checked={mode === m} onChange={() => setPay(m)} /> {paymentLabel[m]}
-                  {!ok && <span className="ml-auto text-xs">Khane par COD nahi</span>}
+                  <input type="radio" disabled={!ok} checked={mode === m} onChange={() => setPay(m)} /> {tx(m)}
+                  {!ok && <span className="ml-auto text-xs">{tr("खाने पर नकद नहीं", "No cash for food")}</span>}
                 </label>
               );
             })}
           </div>
           <Button className="h-12 w-full text-lg" disabled={!valid} onClick={place}>
-            {mode === "GROCERY_COD" ? "Order karein" : <>PhonePe / GPay / Paytm se {rupee(qt.grandTotal - codToCollect(qt, mode))} bharein</>}
+            {mode === "GROCERY_COD" ? tr("ऑर्डर करें", "Place order") : lang === "en" ? <>Pay {rupee(qt.grandTotal - codToCollect(qt, mode))} with PhonePe / GPay / Paytm</> : <>फ़ोनपे / जीपे / पेटीएम से {rupee(qt.grandTotal - codToCollect(qt, mode))} भरें</>}
           </Button>
-          <p className="flex items-center gap-1 text-xs text-muted-foreground"><CheckCircle2 className="size-3" /> Demo: UPI payment abhi asli nahi kata jaata.</p>
+          <p className="flex items-center gap-1 text-xs text-muted-foreground"><CheckCircle2 className="size-3" /> {tr("नमूना: अभी यूपीआई से असली पैसा नहीं कटता।", "Demo: no real UPI payment is taken.")}</p>
         </div>
       </SheetContent>
     </Sheet>
@@ -327,10 +331,11 @@ function Checkout({ open, onOpenChange, cart, zoneId, onPlaced }: { open: boolea
 const Row = ({ k, v }: { k: string; v: number }) => <div className="flex justify-between text-muted-foreground"><span>{k}</span><span>{rupee(v)}</span></div>;
 
 function Rating({ r, n, label }: { r: number; n: number; label?: string }) {
+  const { t: tr } = useLang(); const tx = useTx();
   return (
     <div className="mt-0.5 flex items-center gap-1 text-xs">
       <span className="rounded bg-success px-1.5 py-0.5 font-bold text-success-foreground">★ {r.toFixed(1)}</span>
-      <span className="text-muted-foreground">{label ? `${label} · ` : ""}{n} ratings</span>
+      <span className="text-muted-foreground">{label ? `${label} · ` : ""}{n} {tr("रेटिंग", "ratings")}</span>
     </div>
   );
 }
@@ -341,6 +346,7 @@ function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; chi
 }
 
 function ProfileSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
+  const { t: tr } = useLang(); const tx = useTx();
   const { state, update } = useDM();
   const pr = state.profile;
   const [f, setF] = useState(pr);
@@ -350,29 +356,29 @@ function ProfileSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (o:
   return (
     <Sheet open={open} onOpenChange={(o) => { if (o) setF(pr); onOpenChange(o); }}>
       <SheetContent className="w-full overflow-y-auto sm:max-w-md">
-        <SheetHeader><SheetTitle className="font-display text-2xl">{pr.name ? `Namaste, ${pr.name}` : "Mera Account"}</SheetTitle></SheetHeader>
+        <SheetHeader><SheetTitle className="font-display text-2xl">{pr.name ? `${tr("नमस्ते", "Hello")}, ${pr.name}` : tr("मेरा खाता", "My Account")}</SheetTitle></SheetHeader>
         <div className="space-y-4 px-4 pb-6">
           <div className="grid gap-2">
-            <Label htmlFor="pf-nm">Naam</Label><Input id="pf-nm" value={f.name} onChange={(e) => set("name", e.target.value)} />
-            <Label htmlFor="pf-ph">Mobile number</Label><Input id="pf-ph" inputMode="numeric" maxLength={10} value={f.phone} onChange={(e) => set("phone", e.target.value.replace(/\D/g, ""))} />
-            <Label htmlFor="pf-zn">Mera mohalla</Label>
+            <Label htmlFor="pf-nm">{tr("नाम", "Name")}</Label><Input id="pf-nm" value={f.name} onChange={(e) => set("name", e.target.value)} />
+            <Label htmlFor="pf-ph">{tr("मोबाइल नंबर", "Mobile number")}</Label><Input id="pf-ph" inputMode="numeric" maxLength={10} value={f.phone} onChange={(e) => set("phone", e.target.value.replace(/\D/g, ""))} />
+            <Label htmlFor="pf-zn">{tr("मेरा मोहल्ला", "My area")}</Label>
             <select id="pf-zn" value={f.zoneId} onChange={(e) => set("zoneId", e.target.value)} className="h-9 rounded-md border bg-background px-2">
-              {state.zones.map((z) => <option key={z.id} value={z.id}>{z.name}</option>)}
+              {state.zones.map((z) => <option key={z.id} value={z.id}>{tx(z.name)}</option>)}
             </select>
-            <Label htmlFor="pf-lm">Ghar ka landmark</Label><Input id="pf-lm" placeholder="Hanuman Mandir ke peeche, neela gate" value={f.landmark} onChange={(e) => set("landmark", e.target.value)} />
-            <Button disabled={!valid} onClick={() => { update((s) => ({ ...s, profile: f })); toast.success("Profile save ho gayi"); }}>Save karein</Button>
+            <Label htmlFor="pf-lm">{tr("घर की पहचान", "Home landmark")}</Label><Input id="pf-lm" placeholder={tr("हनुमान मंदिर के पीछे, नीला फाटक", "Behind Hanuman Temple, blue gate")} value={f.landmark} onChange={(e) => set("landmark", e.target.value)} />
+            <Button disabled={!valid} onClick={() => { update((s) => ({ ...s, profile: f })); toast.success(tr("खाता सहेज लिया गया", "Profile saved")); }}>{tr("सहेजें", "Save")}</Button>
           </div>
           {pr.phone && (
             <div>
-              <h3 className="font-display text-lg font-bold">Mere Orders</h3>
-              {history.length === 0 ? <p className="text-sm text-muted-foreground">Abhi tak koi order nahi.</p>
+              <h3 className="font-display text-lg font-bold">{tr("मेरे ऑर्डर", "My Orders")}</h3>
+              {history.length === 0 ? <p className="text-sm text-muted-foreground">{tr("अभी तक कोई ऑर्डर नहीं।", "No orders yet.")}</p>
                 : history.map((o) => (
                   <div key={o.id} className="mt-2 flex justify-between rounded-lg border p-2 text-sm">
-                    <span>#{o.number} · {o.items.length} item</span><span>{rupee(o.grandTotal)} · {statusLabel[o.status]}</span>
+                    <span>#{o.number} · {o.items.length} {tr("सामान", "items")}</span><span>{rupee(o.grandTotal)} · {tx(o.status)}</span>
                   </div>
                 ))}
               <Button variant="ghost" className="mt-3" onClick={() => { update((s) => ({ ...s, profile: { name: "", phone: "", zoneId: "z1", landmark: "" } })); setF({ name: "", phone: "", zoneId: "z1", landmark: "" }); }}>
-                <LogOut className="size-4" /> Logout
+                <LogOut className="size-4" /> {tr("बाहर निकलें", "Log out")}
               </Button>
             </div>
           )}
