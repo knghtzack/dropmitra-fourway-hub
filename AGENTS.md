@@ -32,3 +32,4 @@ use the editor.
 ## DropMitra
 - Each role (/customer, /partner, /rider, /admin) is a separate screen with no links between them; / redirects to /customer. They live in one codebase sharing `src/lib/store.tsx`; currently a browser-local demo store (localStorage, synced across tabs) — replace with Lovable Cloud tables + sign-in when going live.
 - Pricing logic stays pure in `src/lib/pricing.ts` with tests in `src/test/pricing.test.ts`; UI never recomputes fees itself.
+- Maps use OpenStreetMap via Leaflet (dynamic import, browser-only) and Nominatim reverse geocoding; user chose OSM over Google Maps.

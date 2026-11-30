@@ -13,7 +13,7 @@ export type SubStatus = "PENDING" | "ACCEPTED" | "READY" | "PICKED" | "REJECTED"
 export interface OrderItem { productId: string; shopId: string; name: string; qty: number; base: number; app: number }
 export interface Order {
   id: string; number: number; customerName: string; phone: string; zoneId: string; type: OrderType;
-  landmark: string; voiceNote?: string; customNote?: string; items: OrderItem[];
+  landmark: string; pin?: { lat: number; lng: number; address?: string }; voiceNote?: string; customNote?: string; items: OrderItem[];
   sub: Record<string, { status: SubStatus; prepMins?: number }>;
   itemsTotal: number; partnerTotal: number; fee: number; deliveryFee: number; grandTotal: number;
   riderPayout: number; profit: number; payment: PaymentMode; prepaid: number; cod: number;
@@ -72,7 +72,7 @@ const KEY = "dropmitra-demo-v2";
 const uid = () => Math.random().toString(36).slice(2, 10);
 
 export interface CartLine { productId: string; qty: number }
-export interface PlaceInput { cart: CartLine[]; zoneId: string; customerName: string; phone: string; landmark: string; voiceNote?: string; customNote?: string; payment: PaymentMode }
+export interface PlaceInput { cart: CartLine[]; zoneId: string; customerName: string; phone: string; landmark: string; pin?: { lat: number; lng: number; address?: string }; voiceNote?: string; customNote?: string; payment: PaymentMode }
 
 function derive(o: Order): OrderStatus {
   if (o.status === "DELIVERED" || o.status === "OUT_FOR_DELIVERY" || o.status === "CANCELLED") return o.status;
@@ -126,7 +126,7 @@ function useDMStore() {
           itemsTotal: q.itemsTotal, partnerTotal: q.partnerTotal, fee: q.fee, deliveryFee: q.deliveryFee, grandTotal: q.grandTotal,
           riderPayout: q.riderPayout, profit: q.profit, payment: inp.payment, prepaid: q.grandTotal - cod, cod,
           status: "AWAITING_PARTNER_CONFIRM", riderAssigned: false, createdAt: Date.now(),
-          ...(inp.voiceNote ? { voiceNote: inp.voiceNote } : {}), ...(inp.customNote ? { customNote: inp.customNote } : {}),
+          ...(inp.pin ? { pin: inp.pin } : {}), ...(inp.voiceNote ? { voiceNote: inp.voiceNote } : {}), ...(inp.customNote ? { customNote: inp.customNote } : {}),
         };
         return { ...s, orders: [order, ...s.orders], nextNumber: s.nextNumber + 1 };
       });

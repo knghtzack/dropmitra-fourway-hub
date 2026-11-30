@@ -97,6 +97,7 @@ function Task({ o }: { o: Order }) {
           <div className="text-xs font-semibold text-muted-foreground">STEP {shops.length + 1} · CUSTOMER DROP</div>
           <div className="font-semibold">{o.customerName} · {zone?.name}</div>
           <div className="text-sm">📍 {o.landmark}</div>
+          {o.pin && <a href={`https://www.openstreetmap.org/?mlat=${o.pin.lat}&mlon=${o.pin.lng}#map=18/${o.pin.lat}/${o.pin.lng}`} target="_blank" rel="noreferrer" className="block text-sm font-semibold text-primary">🗺️ Naksha kholein{o.pin.address ? ` — ${o.pin.address}` : ""}</a>}
           {o.customNote && <div className="text-sm">📝 {o.customNote}</div>}
           {o.voiceNote && <audio controls src={o.voiceNote} className="mt-2 h-9 w-full" aria-label="Customer voice note" />}
           <div className="mt-2 grid grid-cols-2 gap-2">

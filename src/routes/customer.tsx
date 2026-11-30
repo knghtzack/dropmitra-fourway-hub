@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { Camera, User, LogOut, Clock, MapPin, CheckCircle2, Minus, Plus, Search, ShoppingCart } from "lucide-react";
 import { Shell } from "@/components/dm/Shell";
 import { BottomMenu, type BottomTab } from "@/components/dm/BottomMenu";
+import { MapPicker, type Pin } from "@/components/dm/MapPicker";
 import { VoiceRecorder } from "@/components/dm/VoiceRecorder";
 import { useDM, type CartLine, type Order } from "@/lib/store";
 import { allowedPayments, codToCollect, FOOD_MOV, GROCERY_MOV, quote, rupee, type PaymentMode } from "@/lib/pricing";
@@ -269,6 +270,7 @@ function Checkout({ open, onOpenChange, cart, zoneId, onPlaced }: { open: boolea
     setName((v) => v || pr.name); setPhone((v) => v || pr.phone); setLandmark((v) => v || pr.landmark);
   }, [open, state.profile]); const [note, setNote] = useState("");
   const [voice, setVoice] = useState<string>();
+  const [pin, setPin] = useState<Pin>();
   const [pay, setPay] = useState<PaymentMode>("UPI_PREPAID");
   const zone = state.zones.find((z) => z.id === zoneId)!;
   const lines = useMemo(() => cart.flatMap((c) => {
@@ -281,7 +283,7 @@ function Checkout({ open, onOpenChange, cart, zoneId, onPlaced }: { open: boolea
   const mode = allowed.includes(pay) ? pay : allowed[0]!;
   const valid = name.trim() && /^\d{10}$/.test(phone) && landmark.trim() && !qt.groceryBelowMov;
   const place = () => {
-    const n = actions.placeOrder({ cart, zoneId, customerName: name, phone, landmark, payment: mode, ...(voice ? { voiceNote: voice } : {}), ...(note ? { customNote: note } : {}) });
+    const n = actions.placeOrder({ cart, zoneId, customerName: name, phone, landmark, payment: mode, ...(pin ? { pin } : {}), ...(voice ? { voiceNote: voice } : {}), ...(note ? { customNote: note } : {}) });
     toast.success(mode === "UPI_PREPAID" ? tr("यूपीआई भुगतान सफल! ऑर्डर दुकान को भेज दिया।", "UPI payment successful! Order sent to the shop.") : tr("ऑर्डर हो गया! दुकान को भेज दिया।", "Order placed! Sent to the shop."));
     if (n) onPlaced(n);
   };
@@ -303,6 +305,8 @@ function Checkout({ open, onOpenChange, cart, zoneId, onPlaced }: { open: boolea
             <Label htmlFor="nm">{tr("नाम", "Name")}</Label><Input id="nm" value={name} onChange={(e) => setName(e.target.value)} />
             <Label htmlFor="ph">{tr("मोबाइल नंबर", "Mobile number")}</Label><Input id="ph" inputMode="numeric" maxLength={10} value={phone} onChange={(e) => setPhone(e.target.value.replace(/\D/g, ""))} />
             <Label htmlFor="lm">{tr("घर की पहचान", "Landmark")}</Label><Input id="lm" placeholder={tr("हनुमान मंदिर के पीछे, नीला फाटक", "Behind Hanuman Temple, blue gate")} value={landmark} onChange={(e) => setLandmark(e.target.value)} />
+            <Label>{tr("नक्शे पर घर", "Home on map")}</Label>
+            {open && <MapPicker value={pin} onChange={setPin} />}
             <VoiceRecorder value={voice} onChange={setVoice} />
             <Label htmlFor="nt">{tr("कुछ और चाहिए?", "Need anything else?")}</Label><Textarea id="nt" placeholder={tr("रास्ते से 1 पैकेट पारले-जी या ओडोमॉस ले आना", "Pick up 1 pack of Parle-G or Odomos on the way")} value={note} onChange={(e) => setNote(e.target.value)} />
           </div>
