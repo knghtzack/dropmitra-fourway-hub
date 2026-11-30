@@ -1,21 +1,25 @@
 import type { ReactNode } from "react";
+import { Bike } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export function Logo({ className, app }: { className?: string; app?: string }) {
   return (
-    <span className={cn("font-display text-2xl font-extrabold tracking-tight", className)}>
-      Drop<span className="text-primary">Mitra</span>
+    <span className={cn("flex shrink-0 items-center gap-2 font-display text-2xl font-extrabold tracking-tight", className)}>
+      <span className="grid size-9 place-items-center rounded-xl bg-hero text-primary-foreground shadow-pop"><Bike className="size-5" /></span>
+      <span className={cn(app ? "" : "hidden sm:inline")}>Drop<span className="text-primary">Mitra</span></span>
       {app && <span className="ml-2 rounded-full bg-secondary px-2 py-0.5 align-middle text-sm font-bold text-secondary-foreground">{app}</span>}
     </span>
   );
 }
 
-export function Shell({ children, wide, right, app }: { children: ReactNode; wide?: boolean; right?: ReactNode; app?: string }) {
+export function Shell({ children, wide, right, app, center, actions }: { children: ReactNode; wide?: boolean; right?: ReactNode; app?: string; center?: ReactNode; actions?: ReactNode }) {
   return (
     <div className="min-h-screen bg-background">
       <header className="sticky top-0 z-30 border-b bg-card/95 backdrop-blur">
         <div className={cn("mx-auto flex items-center gap-3 px-4 py-2", wide ? "max-w-7xl" : "max-w-3xl")}>
           <Logo {...(app ? { app } : {})} />
+          {center && <div className="min-w-0 flex-1">{center}</div>}
+          {actions && <div className={cn("flex shrink-0 items-center gap-2", !center && "ml-auto")}>{actions}</div>}
         </div>
         {right}
       </header>

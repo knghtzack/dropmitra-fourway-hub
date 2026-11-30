@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState, type ReactNode } from "react";
 import { toast } from "sonner";
-import { Camera, CheckCircle2, Minus, Plus, Search, ShoppingCart } from "lucide-react";
+import { Camera, Clock, MapPin, CheckCircle2, Minus, Plus, Search, ShoppingCart } from "lucide-react";
 import { Shell } from "@/components/dm/Shell";
 import { VoiceRecorder } from "@/components/dm/VoiceRecorder";
 import { useDM, statusLabel, paymentLabel, type CartLine, type Order } from "@/lib/store";
@@ -73,15 +73,27 @@ function CustomerPage() {
   const tracked = state.orders.filter((o) => myOrders.includes(o.number));
 
   return (
-    <Shell right={
-      <div className="mx-auto flex max-w-3xl items-center gap-2 px-4 pb-2 text-sm">
-        <span className="text-muted-foreground">Deliver karein:</span>
-        <select aria-label="Mohalla" value={zoneId} onChange={(e) => setZoneId(e.target.value)} className="rounded-md border bg-background px-2 py-1 font-semibold">
-          {state.zones.filter((z) => z.serviceable).map((z) => <option key={z.id} value={z.id}>{z.name}</option>)}
-        </select>
-        <span className="ml-auto text-muted-foreground">{zone.mins}–{zone.mins + 10} min · {rupee(zone.deliveryFee + (state.rainSurge ? 15 : 0))}</span>
-      </div>
-    }>
+    <Shell
+      center={
+        <label className="flex max-w-xs items-center gap-2 rounded-xl border bg-background px-3 py-1.5 hover:border-primary">
+          <MapPin className="size-5 shrink-0 text-primary" />
+          <span className="min-w-0 flex-1">
+            <span className="block whitespace-nowrap text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Deliver karein</span>
+            <select aria-label="Mohalla" value={zoneId} onChange={(e) => setZoneId(e.target.value)} className="w-full cursor-pointer truncate bg-transparent font-display text-base font-bold outline-hidden">
+              {state.zones.filter((z) => z.serviceable).map((z) => <option key={z.id} value={z.id}>{z.name}</option>)}
+            </select>
+          </span>
+        </label>
+      }
+      actions={<>
+        <span className="hidden items-center gap-1 rounded-full bg-success-soft px-3 py-1.5 text-sm font-semibold md:flex"><Clock className="size-4 text-success" /> {zone.mins}–{zone.mins + 10} min</span>
+        <span className="hidden rounded-full bg-secondary px-3 py-1.5 text-sm font-semibold md:inline">{state.rainSurge && "🌧️ "}Delivery {rupee(zone.deliveryFee + (state.rainSurge ? 15 : 0))}</span>
+        <Button variant="outline" className="relative" onClick={() => count > 0 && setOpen(true)} aria-label="Cart">
+          <ShoppingCart className="size-5" />
+          {count > 0 && <span className="absolute -right-2 -top-2 grid size-5 place-items-center rounded-full bg-primary text-xs font-bold text-primary-foreground">{count}</span>}
+        </Button>
+      </>}
+    >
       {state.rainSurge && <div className="mb-3 rounded-lg bg-warning-soft px-3 py-2 text-sm">🌧️ Baarish chal rahi hai — delivery fee mein +₹15 jud gaya hai.</div>}
       {state.broadcasts[0] && <div className="mb-3 rounded-lg bg-secondary px-3 py-2 text-sm">📢 {state.broadcasts[0].text}</div>}
 
