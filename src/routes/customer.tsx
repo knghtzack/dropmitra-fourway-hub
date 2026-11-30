@@ -348,7 +348,7 @@ function Checkout({ open, onOpenChange, cart, setQty, zoneId, here, onPlaced }: 
         <SheetHeader className="shrink-0 border-b px-4 pt-3 pb-5">
           <SheetTitle className="font-display text-2xl">{tr("आपका थैला", "Your Cart")}</SheetTitle>
         </SheetHeader>
-        <div className="min-h-0 flex-1 space-y-4 overflow-x-hidden overflow-y-auto px-4 pb-4">
+        <div className="min-h-0 flex-1 space-y-4 overflow-x-hidden overflow-y-auto px-4 pt-3 pb-4">
           {shopGroups.map(({ sh, items }) => (
             <section key={sh.id} className="rounded-xl border bg-card">
               <div className="flex items-center gap-2 border-b px-3 py-2 text-sm font-bold"><Store className="size-4 text-primary" /><span className="min-w-0 truncate">{tx(sh.name)}</span><span className="ml-auto shrink-0 text-xs font-normal text-muted-foreground">{sh.type === "food" ? tr("खाना", "Food") : tr("राशन", "Grocery")}</span></div>
