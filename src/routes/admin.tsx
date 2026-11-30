@@ -29,7 +29,7 @@ function AdminPage() {
   const { state } = useDM();
   const today = state.orders.filter((o) => o.status === "DELIVERED");
   return (
-    <Shell wide>
+    <Shell wide app="Admin">
       <div className="mb-4 grid grid-cols-2 gap-3 md:grid-cols-4">
         <Stat k="Aaj ke orders" v={String(state.orders.length)} />
         <Stat k="Delivered" v={String(today.length)} />

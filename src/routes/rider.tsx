@@ -30,7 +30,7 @@ function RiderPage() {
   const pct = Math.min(100, (h.cash / state.codLimit) * 100);
   const tasks = state.orders.filter((o) => ["LOCKED_PREPARING", "READY_FOR_PICKUP", "OUT_FOR_DELIVERY"].includes(o.status));
   return (
-    <Shell right={
+    <Shell app="Rider" right={
       <div className="mx-auto max-w-3xl px-4 pb-2">
         <div className="flex items-center gap-3">
           <label className="flex items-center gap-2 font-display text-lg font-bold">

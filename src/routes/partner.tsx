@@ -40,7 +40,7 @@ function PartnerPage() {
   const settled = state.settlements.some((s) => s.kind === "partner_payout" && s.entity === shopId);
 
   return (
-    <Shell right={
+    <Shell app="Partner" right={
       <div className="mx-auto flex max-w-3xl items-center gap-3 px-4 pb-2">
         <select aria-label="Dukaan" value={shopId} onChange={(e) => setShopId(e.target.value)} className="rounded-md border bg-background px-2 py-1 font-semibold">
           {state.shops.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
