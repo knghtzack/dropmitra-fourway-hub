@@ -7,6 +7,7 @@ import { BottomMenu, type BottomTab } from "@/components/dm/BottomMenu";
 import { productImages } from "@/lib/productImages";
 import { MapPicker, locateMe, type Pin } from "@/components/dm/MapPicker";
 import { VoiceRecorder } from "@/components/dm/VoiceRecorder";
+import { PhoneInput } from "@/components/dm/PhoneInput";
 import { useDM, type CartLine, type Order } from "@/lib/store";
 import { allowedPayments, codToCollect, FOOD_MOV, GROCERY_MOV, quote, rupee, type PaymentMode } from "@/lib/pricing";
 import { Button } from "@/components/ui/button";
@@ -18,6 +19,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sh
 import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
 import { useSession, loadProfile, saveProfile, phoneToEmail } from "@/lib/account";
+import { isFullPhone } from "@/lib/phone";
 import { SUPPORT_PHONE } from "@/lib/brand";
 import { useLang, useTx } from "@/lib/i18n";
 import { Languages } from "lucide-react";
@@ -327,7 +329,7 @@ function Checkout({ open, onOpenChange, cart, zoneId, here, onPlaced }: { open: 
   if (!qt) return null;
   const allowed = allowedPayments(qt.type);
   const mode = allowed.includes(pay) ? pay : allowed[0]!;
-  const valid = name.trim() && /^\d{10}$/.test(phone) && landmark.trim() && !qt.groceryBelowMov;
+  const valid = name.trim() && isFullPhone(phone) && landmark.trim() && !qt.groceryBelowMov;
   const place = () => {
     const n = actions.placeOrder({ cart, zoneId, customerName: name, phone, landmark, payment: mode, ...(pin ? { pin } : {}), ...(voice ? { voiceNote: voice } : {}), ...(note ? { customNote: note } : {}) });
     toast.success(mode === "UPI_PREPAID" ? tr("यूपीआई भुगतान सफल! ऑर्डर दुकान को भेज दिया।", "UPI payment successful! Order sent to the shop.") : tr("ऑर्डर हो गया! दुकान को भेज दिया।", "Order placed! Sent to the shop."));
@@ -349,7 +351,7 @@ function Checkout({ open, onOpenChange, cart, zoneId, here, onPlaced }: { open: 
           {qt.groceryBelowMov && <p className="rounded-lg bg-destructive-soft p-2 text-sm">{tr(`राशन का कम से कम ऑर्डर ₹${GROCERY_MOV} है। थोड़ा और जोड़िए।`, `Minimum grocery order is ₹${GROCERY_MOV}. Please add a little more.`)}</p>}
           <div className="grid gap-2">
             <Label htmlFor="nm">{tr("नाम", "Name")}</Label><Input id="nm" value={name} onChange={(e) => setName(e.target.value)} />
-            <Label htmlFor="ph">{tr("मोबाइल नंबर", "Mobile number")}</Label><Input id="ph" inputMode="numeric" maxLength={10} value={phone} onChange={(e) => setPhone(e.target.value.replace(/\D/g, ""))} />
+            <Label htmlFor="ph">{tr("मोबाइल नंबर", "Mobile number")}</Label><PhoneInput id="ph" autoComplete="tel" value={phone} onChange={setPhone} />
             <Label htmlFor="lm">{tr("घर की पहचान", "Landmark")}</Label><Input id="lm" placeholder={tr("हनुमान मंदिर के पीछे, नीला फाटक", "Behind Hanuman Temple, blue gate")} value={landmark} onChange={(e) => setLandmark(e.target.value)} />
             <Label>{tr("नक्शे पर घर", "Home on map")}</Label>
             {open && <MapPicker value={pin} onChange={setPin} />}
@@ -429,9 +431,9 @@ function ProfileSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (o:
     void loadProfile(uid).then((p) => { if (p) { update((s) => ({ ...s, profile: p })); setF(p); } });
   }, [uid, update]);
   const set = (k: keyof typeof f, v: string) => setF((x) => ({ ...x, [k]: v }));
-  const valid = f.name.trim() && /^\d{10}$/.test(f.phone);
+  const valid = f.name.trim() && isFullPhone(f.phone);
   const history = pr.phone ? state.orders.filter((o) => o.phone === pr.phone) : [];
-  const authValid = /^\d{10}$/.test(auth.phone) && auth.password.length >= 6 && (mode === "login" || (auth.name.trim() && agree));
+  const authValid = isFullPhone(auth.phone) && auth.password.length >= 6 && (mode === "login" || (auth.name.trim() && agree));
 
   const submitAuth = async () => {
     setBusy(true);
@@ -470,8 +472,8 @@ function ProfileSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (o:
             <div className="grid gap-3 px-4 pb-6">
               <p className="text-sm text-muted-foreground">{tr("अपनो मोबाइल नंबर भरिए, हम नया पासवर्ड रखन में मदद करेंगै।", "Enter your mobile number and we will help you set a new password.")}</p>
               <Label htmlFor="rs-ph">{tr("मोबाइल नंबर", "Mobile number")}</Label>
-              <Input id="rs-ph" inputMode="numeric" autoComplete="tel" maxLength={10} value={resetPhone} onChange={(e) => setResetPhone(e.target.value.replace(/\D/g, ""))} />
-              <Button disabled={!/^\d{10}$/.test(resetPhone)} onClick={() => setResetSent(true)}>{tr("मदद मॉँगें", "Ask for help")}</Button>
+              <PhoneInput id="rs-ph" autoComplete="tel" value={resetPhone} onChange={setResetPhone} />
+              <Button disabled={!isFullPhone(resetPhone)} onClick={() => setResetSent(true)}>{tr("मदद मॉँगें", "Ask for help")}</Button>
               {resetSent && (
                 <div className="rounded-xl border bg-muted/40 p-3 text-sm">
                   <p>{tr("नंबर सहेंज हो गया। कृपया हमारी मदद केंद्र पर कॉल करक नया पासवर्ड रखवाइए:", "Number saved. Please call the help desk to set a new password:")}</p>
@@ -493,7 +495,7 @@ function ProfileSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (o:
             </div>
             {mode === "signup" && <><Label htmlFor="au-nm">{tr("नाम", "Name")}</Label><Input id="au-nm" autoComplete="name" value={auth.name} onChange={(e) => setAuth((a) => ({ ...a, name: e.target.value }))} /></>}
             <Label htmlFor="au-ph">{tr("मोबाइल नंबर", "Mobile number")}</Label>
-            <Input id="au-ph" inputMode="numeric" autoComplete="tel" maxLength={10} value={auth.phone} onChange={(e) => setAuth((a) => ({ ...a, phone: e.target.value.replace(/\D/g, "") }))} />
+            <PhoneInput id="au-ph" autoComplete="tel" value={auth.phone} onChange={(v) => setAuth((a) => ({ ...a, phone: v }))} />
             <Label htmlFor="au-pw">{tr("पासवर्ड", "Password")}</Label>
             <Input id="au-pw" type="password" autoComplete={mode === "login" ? "current-password" : "new-password"} value={auth.password} onChange={(e) => setAuth((a) => ({ ...a, password: e.target.value }))} />
             <p className="text-xs text-muted-foreground">{tr("कम से कम 6 अक्षर", "At least 6 characters")}</p>
@@ -520,7 +522,7 @@ function ProfileSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (o:
         <div className="space-y-4 px-4 pb-6">
           <div className="grid gap-2">
             <Label htmlFor="pf-nm">{tr("नाम", "Name")}</Label><Input id="pf-nm" value={f.name} onChange={(e) => set("name", e.target.value)} />
-            <Label htmlFor="pf-ph">{tr("मोबाइल नंबर", "Mobile number")}</Label><Input id="pf-ph" value={f.phone} disabled />
+            <Label htmlFor="pf-ph">{tr("मोबाइल नंबर", "Mobile number")}</Label><PhoneInput id="pf-ph" value={f.phone} disabled />
             <Label htmlFor="pf-zn">{tr("मेरा मोहल्ला", "My area")}</Label>
             <select id="pf-zn" value={f.zoneId} onChange={(e) => set("zoneId", e.target.value)} className="h-9 rounded-md border bg-background px-2">
               {state.zones.map((z) => <option key={z.id} value={z.id}>{tx(z.name)}</option>)}
