@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { Camera, User, LogOut, Clock, MapPin, CheckCircle2, Minus, Plus, Search, ShoppingCart, LocateFixed, Loader2 } from "lucide-react";
 import { Shell } from "@/components/dm/Shell";
 import { BottomMenu, type BottomTab } from "@/components/dm/BottomMenu";
+import { productImages } from "@/lib/productImages";
 import { MapPicker, locateMe, type Pin } from "@/components/dm/MapPicker";
 import { VoiceRecorder } from "@/components/dm/VoiceRecorder";
 import { useDM, type CartLine, type Order } from "@/lib/store";
@@ -192,7 +193,8 @@ function CustomerPage() {
           const sh = shopOf(p.shopId);
           const off = !p.inStock || !sh?.open;
           return (
-            <div key={p.id} data-testid={`product-${p.id}`} className={cn("grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-xl border bg-card p-3", off && "opacity-50")}>
+            <div key={p.id} data-testid={`product-${p.id}`} className={cn("grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-xl border bg-card p-3", off && "opacity-50")}>
+              {productImages[p.id] ? <img src={productImages[p.id]} alt={tx(p.name)} loading="lazy" width={72} height={72} className="size-18 shrink-0 rounded-lg bg-muted object-cover" /> : <div className="size-18 shrink-0 rounded-lg bg-muted" />}
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
                   <span className={cn("size-3 shrink-0 rounded-sm border-2", p.veg ? "border-success" : "border-destructive")} />
