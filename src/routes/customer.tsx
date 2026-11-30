@@ -14,6 +14,8 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
+import { useLang } from "@/lib/i18n";
+import { Languages } from "lucide-react";
 
 export const Route = createFileRoute("/customer")({
   head: () => ({
@@ -31,6 +33,7 @@ export const Route = createFileRoute("/customer")({
 
 function CustomerPage() {
   const { state, actions, update } = useDM();
+  const { lang, setLang, t: tr } = useLang();
   const [zoneId, setZoneId] = useState(state.profile.zoneId);
   const [profileOpen, setProfileOpen] = useState(false);
   const [view, setView] = useState<BottomTab>("home");
@@ -86,7 +89,7 @@ function CustomerPage() {
         <label className="relative ml-auto flex h-8 w-10 max-w-52 items-center justify-center gap-1.5 rounded-md border border-input bg-background shadow-sm sm:ml-0 sm:h-auto sm:w-full sm:justify-start sm:rounded-lg sm:px-2 sm:py-1 hover:border-primary">
           <MapPin className="size-4 shrink-0 text-primary" />
           <span className="min-w-0 sm:flex-1">
-            <span className="hidden whitespace-nowrap sm:block text-[10px] leading-tight font-semibold uppercase tracking-wide text-muted-foreground">Deliver karein</span>
+            <span className="hidden whitespace-nowrap sm:block text-[10px] leading-tight font-semibold uppercase tracking-wide text-muted-foreground">{tr("Deliver karein", "Deliver to")}</span>
             <select aria-label="Mohalla" value={zoneId} onChange={(e) => setZoneId(e.target.value)} className="absolute inset-0 w-full cursor-pointer opacity-0 sm:static sm:truncate sm:bg-transparent sm:opacity-100 font-display text-sm font-bold leading-tight outline-hidden">
               {state.zones.filter((z) => z.serviceable).map((z) => <option key={z.id} value={z.id}>{z.name}</option>)}
             </select>
@@ -94,9 +97,16 @@ function CustomerPage() {
         </label>
       }
       actions={<>
+        <label className="relative flex h-8 w-10 items-center justify-center gap-1 rounded-md border border-input bg-background shadow-sm sm:h-9 sm:w-auto sm:px-2 hover:border-primary">
+          <Languages className="size-4 shrink-0 text-primary" />
+          <select aria-label="Language" value={lang} onChange={(e) => setLang(e.target.value as "hi" | "en")} className="absolute inset-0 cursor-pointer opacity-0 sm:static sm:bg-transparent sm:opacity-100 text-sm font-semibold outline-hidden">
+            <option value="hi">हिंदी</option>
+            <option value="en">English</option>
+          </select>
+        </label>
         <span className="hidden items-center gap-1 rounded-full bg-success-soft px-3 py-1.5 text-sm font-semibold md:flex"><Clock className="size-4 text-success" /> {zone.mins}–{zone.mins + 10} min</span>
         <Button variant="outline" className="h-8 w-10 px-0 sm:h-9 sm:w-auto sm:px-4" onClick={() => setProfileOpen(true)} aria-label="Profile">
-          <User className="size-4 sm:size-5" /> <span className="hidden max-w-24 truncate sm:inline">{state.profile.name || "Account"}</span>
+          <User className="size-4 sm:size-5" /> <span className="hidden max-w-24 truncate sm:inline">{state.profile.name || tr("Account", "Account")}</span>
         </Button>
         <Button variant="outline" className="relative h-8 w-10 px-0 sm:h-9 sm:w-auto sm:px-4" onClick={() => count > 0 && setOpen(true)} aria-label="Cart">
           <ShoppingCart className="size-4 sm:size-5" />
@@ -116,7 +126,7 @@ function CustomerPage() {
       <div className="grid grid-cols-2 gap-2 rounded-2xl bg-muted p-1">
         {(["food", "grocery"] as const).map((t) => (
           <button key={t} onClick={() => { setTab(t); setShopSel(null); setCat(null); }} className={cn("rounded-xl py-3 font-display text-lg font-bold", tab === t ? "bg-card shadow-pop" : "text-muted-foreground")}>
-            {t === "food" ? "🍔 Garma-Garam Khana" : "🛒 Ghar Ka Rashan"}
+            {t === "food" ? tr("🍔 Garma-Garam Khana", "🍔 Hot Food") : tr("🛒 Ghar Ka Rashan", "🛒 Groceries")}
           </button>
         ))}
       </div>
@@ -124,19 +134,19 @@ function CustomerPage() {
       <div className="mt-4 flex items-center gap-3">
         <div className="relative flex-1">
           <Search className="absolute left-3 top-2.5 size-4 text-muted-foreground" />
-          <Input ref={searchRef} value={q} onChange={(e) => setQ(e.target.value)} placeholder={tab === "food" ? "Thali, chowmein, litti…" : "aata, haldi, chini, surf…"} className="pl-9" />
+          <Input ref={searchRef} value={q} onChange={(e) => setQ(e.target.value)} placeholder={tab === "food" ? tr("Thali, chowmein, litti…", "Thali, noodles, litti…") : tr("aata, haldi, chini, surf…", "flour, turmeric, sugar, detergent…")} className="pl-9" />
         </div>
       </div>
 
       {view === "home" && (
         <>
-      <h2 className="mt-5 font-display text-xl font-bold">{tab === "food" ? "Restaurants" : "Kirana Dukaanein"}</h2>
+      <h2 className="mt-5 font-display text-xl font-bold">{tab === "food" ? tr("Restaurants", "Restaurants") : tr("Kirana Dukaanein", "Grocery Shops")}</h2>
       <div className="mt-2 flex gap-2 overflow-x-auto pb-1">
         {state.shops.filter((sh) => sh.type === tab).map((sh) => (
           <button key={sh.id} onClick={() => setShopSel(shopSel === sh.id ? null : sh.id)}
             className={cn("min-w-44 shrink-0 rounded-xl border bg-card p-3 text-left", shopSel === sh.id && "border-primary bg-secondary", !sh.open && "opacity-50")}>
             <div className="truncate font-semibold">{sh.name}</div>
-            <div className="text-sm text-muted-foreground">{sh.address}{!sh.open && " · Band"}</div>
+            <div className="text-sm text-muted-foreground">{sh.address}{!sh.open && tr(" · Band", " · Closed")}</div>
             <Rating r={sh.rating} n={sh.ratingCount} />
           </button>
         ))}
@@ -146,12 +156,12 @@ function CustomerPage() {
 
       <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
         {[null, ...new Set(state.products.filter((p) => shopOf(p.shopId)?.type === tab).map((p) => p.category))].map((c) => (
-          <Chip key={c ?? "all"} on={cat === c} onClick={() => setCat(c)}>{c ?? "Sab"}</Chip>
+          <Chip key={c ?? "all"} on={cat === c} onClick={() => setCat(c)}>{c ?? tr("Sab", "All")}</Chip>
         ))}
       </div>
       {tab === "food" && (
         <div className="mt-2 flex gap-2">
-          <Chip on={diet === "all"} onClick={() => setDiet("all")}>Sab</Chip>
+          <Chip on={diet === "all"} onClick={() => setDiet("all")}>{tr("Sab", "All")}</Chip>
           <Chip on={diet === "veg"} onClick={() => setDiet("veg")}><span className="size-3 rounded-sm border-2 border-success" /> Veg</Chip>
           <Chip on={diet === "nonveg"} onClick={() => setDiet("nonveg")}><span className="size-3 rounded-sm border-2 border-destructive" /> Non-Veg</Chip>
         </div>
@@ -160,13 +170,13 @@ function CustomerPage() {
       {view === "home" && tab === "grocery" && (
         <label className="mt-3 flex cursor-pointer items-center gap-3 rounded-xl border-2 border-dashed border-primary/50 bg-secondary p-3">
           <Camera className="size-6 text-primary" />
-          <div><div className="font-semibold">Parchi Upload kijiye</div><div className="text-sm text-muted-foreground">Kagaz par likhi list ka photo bhejiye — hum bill bana denge.</div></div>
+          <div><div className="font-semibold">{tr("Parchi Upload kijiye", "Upload a shopping list")}</div><div className="text-sm text-muted-foreground">{tr("Kagaz par likhi list ka photo bhejiye — hum bill bana denge.", "Send a photo of your handwritten list — we'll make the bill.")}</div></div>
           <input type="file" accept="image/*" className="hidden" onChange={(e) => parchiUpload(e.target.files?.[0])} />
         </label>
       )}
 
       <div className="mt-4 space-y-2 pb-36">
-        {list.length === 0 && <p className="py-8 text-center text-muted-foreground">Kuch nahi mila. Doosra naam try kijiye.</p>}
+        {list.length === 0 && <p className="py-8 text-center text-muted-foreground">{tr("Kuch nahi mila. Doosra naam try kijiye.", "Nothing found. Try another name.")}</p>}
         {list.map((p) => {
           const sh = shopOf(p.shopId);
           const off = !p.inStock || !sh?.open;
@@ -182,7 +192,7 @@ function CustomerPage() {
                 {tab === "food" ? <Rating r={p.rating} n={p.ratingCount} /> : sh && <Rating r={sh.rating} n={sh.ratingCount} label="Seller" />}
                 <div className="mt-1"><b>{rupee(p.appPrice)}</b> {p.mrp > p.appPrice && <s className="text-sm text-muted-foreground">{rupee(p.mrp)}</s>}</div>
               </div>
-              {off ? <span className="text-sm">{sh?.open ? "Stock khatam" : "Dukaan band"}</span>
+              {off ? <span className="text-sm">{sh?.open ? tr("Stock khatam", "Out of stock") : tr("Dukaan band", "Shop closed")}</span>
                 : qty(p.id) === 0 ? <Button onClick={() => setQty(p.id, 1)}>Add</Button>
                 : <div className="flex items-center gap-2 rounded-md border">
                     <Button size="icon" variant="ghost" onClick={() => setQty(p.id, qty(p.id) - 1)} aria-label="Kam"><Minus className="size-4" /></Button>
@@ -198,7 +208,7 @@ function CustomerPage() {
 
       {count > 0 && (
         <button onClick={() => setOpen(true)} className="fixed inset-x-4 bottom-20 z-20 mx-auto flex max-w-3xl items-center gap-3 rounded-2xl bg-primary px-5 py-4 text-primary-foreground shadow-pop">
-          <ShoppingCart className="size-4 sm:size-5" /> <b>{count} item</b> <span className="ml-auto font-display text-lg font-bold">Cart dekhein →</span>
+          <ShoppingCart className="size-4 sm:size-5" /> <b>{count} item</b> <span className="ml-auto font-display text-lg font-bold">{tr("Cart dekhein →", "View cart →")}</span>
         </button>
       )}
       <BottomMenu
@@ -206,7 +216,7 @@ function CustomerPage() {
         onView={setView}
         cartCount={count}
         activeOrders={tracked.length}
-        onCart={() => (count > 0 ? setOpen(true) : toast.info("Cart khaali hai — pehle kuch add kijiye."))}
+        onCart={() => (count > 0 ? setOpen(true) : toast.info(tr("Cart khaali hai — pehle kuch add kijiye.", "Your cart is empty — add something first.")))}
         onAccount={() => setProfileOpen(true)}
       />
       <ProfileSheet open={profileOpen} onOpenChange={setProfileOpen} />
