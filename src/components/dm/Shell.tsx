@@ -1,12 +1,10 @@
 import type { ReactNode } from "react";
-import { Bike } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export function Logo({ className, app }: { className?: string; app?: string }) {
   return (
     <span className={cn("flex shrink-0 items-center gap-2 font-display text-2xl font-extrabold tracking-tight", className)}>
-      <span className="grid size-9 place-items-center rounded-xl bg-hero text-primary-foreground shadow-pop"><Bike className="size-5" /></span>
-      <span className={cn(app ? "" : "hidden sm:inline")}>Drop<span className="text-primary">Mitra</span></span>
+      <span>Drop<span className="text-primary">Mitra</span></span>
       {app && <span className="ml-2 rounded-full bg-secondary px-2 py-0.5 align-middle text-sm font-bold text-secondary-foreground">{app}</span>}
     </span>
   );
