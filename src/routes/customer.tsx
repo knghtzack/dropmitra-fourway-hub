@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
-import { Camera, User, LogOut, Clock, CheckCircle2, Minus, Plus, Search, ShoppingCart, LocateFixed, Loader2, ArrowLeft, Phone, ChevronRight, FileText, ShieldCheck, Headset } from "lucide-react";
+import { Camera, User, LogOut, Clock, CheckCircle2, Minus, Plus, Search, ShoppingCart, Trash2, Store, LocateFixed, Loader2, ArrowLeft, Phone, ChevronRight, FileText, ShieldCheck, Headset } from "lucide-react";
 import { Logo, Shell } from "@/components/dm/Shell";
 import { BottomMenu, type BottomTab } from "@/components/dm/BottomMenu";
 import { productImages } from "@/lib/productImages";
@@ -265,7 +265,7 @@ function CustomerPage() {
           </Sheet>
         );
       })()}
-      <Checkout open={open} onOpenChange={setOpen} cart={cart} zoneId={zoneId} here={here} onPlaced={(n) => { setMyOrders((m) => [n, ...m]); setCart([]); setOpen(false); }} />
+      <Checkout open={open} onOpenChange={setOpen} cart={cart} setQty={setQty} zoneId={zoneId} here={here} onPlaced={(n) => { setMyOrders((m) => [n, ...m]); setCart([]); setOpen(false); }} />
     </Shell>
   );
 }
@@ -306,7 +306,7 @@ function Tracker({ order: o, onCancel }: { order: Order; onCancel: () => void })
   );
 }
 
-function Checkout({ open, onOpenChange, cart, zoneId, here, onPlaced }: { open: boolean; onOpenChange: (o: boolean) => void; cart: CartLine[]; zoneId: string; here?: Pin | undefined; onPlaced: (n: number) => void }) {
+function Checkout({ open, onOpenChange, cart, setQty, zoneId, here, onPlaced }: { open: boolean; onOpenChange: (o: boolean) => void; cart: CartLine[]; setQty: (id: string, n: number) => void; zoneId: string; here?: Pin | undefined; onPlaced: (n: number) => void }) {
   const { t: tr, lang } = useLang(); const tx = useTx();
   const { state, actions } = useDM();
   const [name, setName] = useState(state.profile.name); const [phone, setPhone] = useState(state.profile.phone);
@@ -323,10 +323,14 @@ function Checkout({ open, onOpenChange, cart, zoneId, here, onPlaced }: { open: 
   const zone = state.zones.find((z) => z.id === zoneId)!;
   const lines = useMemo(() => cart.flatMap((c) => {
     const p = state.products.find((x) => x.id === c.productId); const sh = p && state.shops.find((s) => s.id === p.shopId);
-    return p && sh ? [{ p, shopType: sh.type, qty: c.qty, basePrice: p.basePrice, appPrice: p.appPrice }] : [];
+    return p && sh ? [{ p, sh, shopType: sh.type, qty: c.qty, basePrice: p.basePrice, appPrice: p.appPrice }] : [];
   }), [cart, state.products, state.shops]);
   const qt = quote(lines, zone, state.rainSurge);
+  useEffect(() => { if (open && cart.length === 0) onOpenChange(false); }, [open, cart.length, onOpenChange]);
   if (!qt) return null;
+  const shopGroups = [...new Map(lines.map((l) => [l.sh.id, l.sh])).values()].map((sh) => ({ sh, items: lines.filter((l) => l.sh.id === sh.id) }));
+  const groceryTotal = lines.filter((l) => l.shopType === "grocery").reduce((a, l) => a + l.qty * l.appPrice, 0);
+  const savings = lines.reduce((a, l) => a + l.qty * Math.max(0, l.p.mrp - l.appPrice), 0);
   const allowed = allowedPayments(qt.type);
   const mode = allowed.includes(pay) ? pay : allowed[0]!;
   const valid = name.trim() && isFullPhone(phone) && landmark.trim() && !qt.groceryBelowMov;
@@ -339,15 +343,43 @@ function Checkout({ open, onOpenChange, cart, zoneId, here, onPlaced }: { open: 
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent className="w-full overflow-y-auto sm:max-w-md">
         <SheetHeader><SheetTitle className="font-display text-2xl">{tr("आपका थैला", "Your Cart")}</SheetTitle></SheetHeader>
-        <div className="space-y-4 px-4 pb-6">
-          <div className="space-y-1 text-sm">
-            {lines.map((l) => <div key={l.p.id} className="flex justify-between"><span>{l.qty} × {tx(l.p.name)}</span><span>{rupee(l.qty * l.appPrice)}</span></div>)}
-            <hr className="my-2" />
+        <div className="space-y-4 px-4">
+          {shopGroups.map(({ sh, items }) => (
+            <section key={sh.id} className="rounded-xl border bg-card">
+              <div className="flex items-center gap-2 border-b px-3 py-2 text-sm font-bold"><Store className="size-4 text-primary" /><span className="min-w-0 truncate">{tx(sh.name)}</span><span className="ml-auto shrink-0 text-xs font-normal text-muted-foreground">{sh.type === "food" ? tr("खाना", "Food") : tr("राशन", "Grocery")}</span></div>
+              <ul className="divide-y">
+                {items.map((l) => (
+                  <li key={l.p.id} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 p-3">
+                    {productImages[l.p.id] ? <img src={productImages[l.p.id]} alt={tx(l.p.name)} width={48} height={48} className="size-12 rounded-lg bg-muted object-cover" /> : <div className="size-12 rounded-lg bg-muted" />}
+                    <div className="min-w-0">
+                      <p className="line-clamp-2 text-sm font-semibold">{tx(l.p.name)}</p>
+                      <p className="text-xs text-muted-foreground">{rupee(l.appPrice)} × {l.qty} = <b className="text-foreground">{rupee(l.qty * l.appPrice)}</b></p>
+                    </div>
+                    <div className="flex items-center rounded-lg border">
+                      <button type="button" className="grid size-8 place-items-center text-primary" aria-label={l.qty === 1 ? tr("हटाएँ", "Remove") : tr("कम करें", "Decrease")} onClick={() => setQty(l.p.id, l.qty - 1)}>{l.qty === 1 ? <Trash2 className="size-4 text-destructive" /> : <Minus className="size-4" />}</button>
+                      <span className="w-6 text-center text-sm font-bold">{l.qty}</span>
+                      <button type="button" className="grid size-8 place-items-center text-primary" aria-label={tr("बढ़ाएँ", "Increase")} onClick={() => setQty(l.p.id, l.qty + 1)}><Plus className="size-4" /></button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
+          {groceryTotal > 0 && groceryTotal < GROCERY_MOV && (
+            <div className="rounded-xl border bg-secondary p-3 text-sm">
+              <p>{tr(`राशन ₹${GROCERY_MOV - groceryTotal} का और जोड़ें — कम से कम ऑर्डर ₹${GROCERY_MOV}`, `Add ₹${GROCERY_MOV - groceryTotal} more grocery — minimum order ₹${GROCERY_MOV}`)}</p>
+              <div className="mt-2 h-2 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-primary" style={{ width: `${Math.min(100, (groceryTotal / GROCERY_MOV) * 100)}%` }} /></div>
+            </div>
+          )}
+          <section className="space-y-1 rounded-xl border bg-card p-3 text-sm">
+            <p className="mb-1 font-bold">{tr("बिल का ब्योरा", "Bill details")}</p>
             <Row k={tr("सामान", "Items")} v={qt.itemsTotal} />
             <Row k={qt.fee === 15 ? tr(`छोटे ऑर्डर का शुल्क (₹${FOOD_MOV} से कम खाना)`, `Small cart fee (food under ₹${FOOD_MOV})`) : tr("पैकिंग / संभाल", "Packaging / Handling")} v={qt.fee} />
             <Row k={`${tr("पहुँचाई", "Delivery")} (${tx(zone.name)}${qt.type === "combined" ? tr(", दो दुकानें", ", combined 2-stop") : ""}${state.rainSurge ? tr(", बारिश", ", rain") : ""})`} v={qt.deliveryFee} />
+            <hr className="my-2" />
             <div className="flex justify-between font-display text-xl font-bold"><span>{tr("कुल", "Total")}</span><span>{rupee(qt.grandTotal)}</span></div>
-          </div>
+            {savings > 0 && <p className="rounded-lg bg-success-soft px-2 py-1 text-xs font-semibold text-success">{tr(`इस ऑर्डर पर आपकी ${rupee(savings)} की बचत`, `You save ${rupee(savings)} on this order`)}</p>}
+          </section>
           {qt.groceryBelowMov && <p className="rounded-lg bg-destructive-soft p-2 text-sm">{tr(`राशन का कम से कम ऑर्डर ₹${GROCERY_MOV} है। थोड़ा और जोड़िए।`, `Minimum grocery order is ₹${GROCERY_MOV}. Please add a little more.`)}</p>}
           <div className="grid gap-2">
             <Label htmlFor="nm">{tr("नाम", "Name")}</Label><Input id="nm" value={name} onChange={(e) => setName(e.target.value)} />
@@ -371,9 +403,12 @@ function Checkout({ open, onOpenChange, cart, zoneId, here, onPlaced }: { open: 
               );
             })}
           </div>
+          <div className="sticky bottom-0 -mx-4 border-t bg-background/95 px-4 py-3 backdrop-blur-sm">
           <Button className="h-12 w-full text-lg" disabled={!valid} onClick={place}>
             {mode === "GROCERY_COD" ? tr("ऑर्डर करें", "Place order") : lang === "en" ? <>Pay {rupee(qt.grandTotal - codToCollect(qt, mode))} with PhonePe / GPay / Paytm</> : <>फ़ोनपे / जीपे / पेटीएम से {rupee(qt.grandTotal - codToCollect(qt, mode))} भरें</>}
           </Button>
+          {!valid && <p className="mt-1 text-center text-xs text-muted-foreground">{qt.groceryBelowMov ? tr("राशन का कम से कम ऑर्डर पूरा करें", "Complete the minimum grocery order") : tr("नाम, मोबाइल और घर की पहचान भरें", "Fill in name, mobile and landmark")}</p>}
+          </div>
           <p className="flex items-center gap-1 text-xs text-muted-foreground"><CheckCircle2 className="size-3" /> {tr("नमूना: अभी यूपीआई से असली पैसा नहीं कटता।", "Demo: no real UPI payment is taken.")}</p>
         </div>
       </SheetContent>
