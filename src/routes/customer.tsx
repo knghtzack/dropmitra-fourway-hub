@@ -1,8 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { Camera, User, LogOut, Clock, MapPin, CheckCircle2, Minus, Plus, Search, ShoppingCart } from "lucide-react";
 import { Shell } from "@/components/dm/Shell";
+import { BottomMenu, type BottomTab } from "@/components/dm/BottomMenu";
 import { VoiceRecorder } from "@/components/dm/VoiceRecorder";
 import { useDM, statusLabel, paymentLabel, type CartLine, type Order } from "@/lib/store";
 import { allowedPayments, codToCollect, FOOD_MOV, GROCERY_MOV, quote, rupee, type PaymentMode } from "@/lib/pricing";
@@ -32,6 +33,8 @@ function CustomerPage() {
   const { state, actions, update } = useDM();
   const [zoneId, setZoneId] = useState(state.profile.zoneId);
   const [profileOpen, setProfileOpen] = useState(false);
+  const [view, setView] = useState<BottomTab>("home");
+  const searchRef = useRef<HTMLInputElement>(null);
   const [tab, setTab] = useState<"food" | "grocery">("food");
   const [diet, setDiet] = useState<"all" | "veg" | "nonveg">("all");
   const [shopSel, setShopSel] = useState<string | null>(null);
@@ -42,6 +45,10 @@ function CustomerPage() {
   const [myOrders, setMyOrders] = useState<number[]>([]);
   const zone = state.zones.find((z) => z.id === zoneId) ?? state.zones[0]!;
   const shopOf = (id: string) => state.shops.find((s) => s.id === id);
+
+  useEffect(() => {
+    if (view === "search") searchRef.current?.focus();
+  }, [view]);
 
   const list = state.products.filter((p) => {
     const sh = shopOf(p.shopId);
@@ -100,6 +107,10 @@ function CustomerPage() {
       {state.rainSurge && <div className="mb-3 rounded-lg bg-warning-soft px-3 py-2 text-sm">🌧️ Baarish chal rahi hai — delivery fee mein +₹15 jud gaya hai.</div>}
       {state.broadcasts[0] && <div className="mb-3 rounded-lg bg-secondary px-3 py-2 text-sm">📢 {state.broadcasts[0].text}</div>}
 
+      {view === "orders" ? (
+        <OrdersPanel myOrders={myOrders} />
+      ) : (
+        <>
       {tracked.map((o) => <Tracker key={o.id} order={o} onCancel={() => actions.cancelOrder(o.id)} />)}
 
       <div className="grid grid-cols-2 gap-2 rounded-2xl bg-muted p-1">
@@ -113,10 +124,12 @@ function CustomerPage() {
       <div className="mt-4 flex items-center gap-3">
         <div className="relative flex-1">
           <Search className="absolute left-3 top-2.5 size-4 text-muted-foreground" />
-          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={tab === "food" ? "Thali, chowmein, litti…" : "aata, haldi, chini, surf…"} className="pl-9" />
+          <Input ref={searchRef} value={q} onChange={(e) => setQ(e.target.value)} placeholder={tab === "food" ? "Thali, chowmein, litti…" : "aata, haldi, chini, surf…"} className="pl-9" />
         </div>
       </div>
 
+      {view === "home" && (
+        <>
       <h2 className="mt-5 font-display text-xl font-bold">{tab === "food" ? "Restaurants" : "Kirana Dukaanein"}</h2>
       <div className="mt-2 flex gap-2 overflow-x-auto pb-1">
         {state.shops.filter((sh) => sh.type === tab).map((sh) => (
@@ -128,6 +141,8 @@ function CustomerPage() {
           </button>
         ))}
       </div>
+        </>
+      )}
 
       <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
         {[null, ...new Set(state.products.filter((p) => shopOf(p.shopId)?.type === tab).map((p) => p.category))].map((c) => (
@@ -142,7 +157,7 @@ function CustomerPage() {
         </div>
       )}
 
-      {tab === "grocery" && (
+      {view === "home" && tab === "grocery" && (
         <label className="mt-3 flex cursor-pointer items-center gap-3 rounded-xl border-2 border-dashed border-primary/50 bg-secondary p-3">
           <Camera className="size-6 text-primary" />
           <div><div className="font-semibold">Parchi Upload kijiye</div><div className="text-sm text-muted-foreground">Kagaz par likhi list ka photo bhejiye — hum bill bana denge.</div></div>
@@ -150,7 +165,7 @@ function CustomerPage() {
         </label>
       )}
 
-      <div className="mt-4 space-y-2 pb-24">
+      <div className="mt-4 space-y-2 pb-36">
         {list.length === 0 && <p className="py-8 text-center text-muted-foreground">Kuch nahi mila. Doosra naam try kijiye.</p>}
         {list.map((p) => {
           const sh = shopOf(p.shopId);
@@ -178,15 +193,41 @@ function CustomerPage() {
           );
         })}
       </div>
+        </>
+      )}
 
       {count > 0 && (
-        <button onClick={() => setOpen(true)} className="fixed inset-x-4 bottom-4 z-20 mx-auto flex max-w-3xl items-center gap-3 rounded-2xl bg-primary px-5 py-4 text-primary-foreground shadow-pop">
+        <button onClick={() => setOpen(true)} className="fixed inset-x-4 bottom-20 z-20 mx-auto flex max-w-3xl items-center gap-3 rounded-2xl bg-primary px-5 py-4 text-primary-foreground shadow-pop">
           <ShoppingCart className="size-4 sm:size-5" /> <b>{count} item</b> <span className="ml-auto font-display text-lg font-bold">Cart dekhein →</span>
         </button>
       )}
+      <BottomMenu
+        view={view}
+        onView={setView}
+        cartCount={count}
+        activeOrders={tracked.length}
+        onCart={() => (count > 0 ? setOpen(true) : toast.info("Cart khaali hai — pehle kuch add kijiye."))}
+        onAccount={() => setProfileOpen(true)}
+      />
       <ProfileSheet open={profileOpen} onOpenChange={setProfileOpen} />
       <Checkout open={open} onOpenChange={setOpen} cart={cart} zoneId={zoneId} onPlaced={(n) => { setMyOrders((m) => [n, ...m]); setCart([]); setOpen(false); }} />
     </Shell>
+  );
+}
+
+function OrdersPanel({ myOrders }: { myOrders: number[] }) {
+  const { state, actions } = useDM();
+  const mine = state.orders.filter((o) => myOrders.includes(o.number) || (state.profile.phone && o.phone === state.profile.phone));
+  return (
+    <div className="space-y-3 pb-24">
+      <h2 className="font-display text-xl font-bold">Mere Orders</h2>
+      {mine.length === 0 && (
+        <p className="py-8 text-center text-muted-foreground">
+          {state.profile.phone ? "Abhi tak koi order nahi. Ghar ja kar kuch add kijiye." : "Profile mein mobile number bhariye, phir yahan orders dikhenge."}
+        </p>
+      )}
+      {mine.map((o) => <Tracker key={o.id} order={o} onCancel={() => actions.cancelOrder(o.id)} />)}
+    </div>
   );
 }
 
