@@ -7,13 +7,23 @@ import "leaflet/dist/leaflet.css";
 export type Pin = { lat: number; lng: number; address?: string };
 const DEFAULT: [number, number] = [24.2048, 86.2989]; // town centre (demo)
 
-async function reverse(lat: number, lng: number, lang: string) {
+export async function reverse(lat: number, lng: number, lang: string) {
   try {
     const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&accept-language=${lang}`);
     if (!r.ok) return undefined;
     const j = (await r.json()) as { display_name?: string };
     return j.display_name;
   } catch { return undefined; }
+}
+
+export function locateMe(lang: string): Promise<Pin> {
+  return new Promise((res, rej) => {
+    if (!navigator.geolocation) return rej(new Error("no geo"));
+    navigator.geolocation.getCurrentPosition(
+      async (p) => { const { latitude: lat, longitude: lng } = p.coords; const address = await reverse(lat, lng, lang); res({ lat, lng, ...(address ? { address } : {}) }); },
+      rej, { enableHighAccuracy: true, timeout: 10000 },
+    );
+  });
 }
 
 export function MapPicker({ value, onChange }: { value: Pin | undefined; onChange: (p: Pin) => void }) {

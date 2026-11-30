@@ -1,10 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
-import { Camera, User, LogOut, Clock, MapPin, CheckCircle2, Minus, Plus, Search, ShoppingCart } from "lucide-react";
+import { Camera, User, LogOut, Clock, MapPin, CheckCircle2, Minus, Plus, Search, ShoppingCart, LocateFixed, Loader2 } from "lucide-react";
 import { Shell } from "@/components/dm/Shell";
 import { BottomMenu, type BottomTab } from "@/components/dm/BottomMenu";
-import { MapPicker, type Pin } from "@/components/dm/MapPicker";
+import { MapPicker, locateMe, type Pin } from "@/components/dm/MapPicker";
 import { VoiceRecorder } from "@/components/dm/VoiceRecorder";
 import { useDM, type CartLine, type Order } from "@/lib/store";
 import { allowedPayments, codToCollect, FOOD_MOV, GROCERY_MOV, quote, rupee, type PaymentMode } from "@/lib/pricing";
@@ -48,6 +48,16 @@ function CustomerPage() {
   const [cart, setCart] = useState<CartLine[]>([]);
   const [open, setOpen] = useState(false);
   const [myOrders, setMyOrders] = useState<number[]>([]);
+  const [here, setHere] = useState<Pin>();
+  const [locating, setLocating] = useState(false);
+  const fetchHere = async () => {
+    setLocating(true);
+    try {
+      const p = await locateMe(lang); setHere(p);
+      toast.success(p.address ? `📍 ${p.address}` : tr("आपकी जगह मिल गई", "Location found"));
+    } catch { toast.error(tr("आपकी जगह नहीं मिल पाई। जगह की अनुमति दीजिए।", "Couldn't get your location. Please allow location access.")); }
+    finally { setLocating(false); }
+  };
   const zone = state.zones.find((z) => z.id === zoneId) ?? state.zones[0]!;
   const shopOf = (id: string) => state.shops.find((s) => s.id === id);
 
@@ -99,6 +109,9 @@ function CustomerPage() {
         </label>
       }
       actions={<>
+        <Button variant="outline" className="h-8 w-10 px-0 sm:h-9 sm:w-9" onClick={() => void fetchHere()} disabled={locating} aria-label={tr("मेरी जगह पता करें", "Detect my location")} title={here?.address ?? tr("मेरी जगह पता करें", "Detect my location")}>
+          {locating ? <Loader2 className="size-4 animate-spin" /> : <LocateFixed className={cn("size-4", here ? "text-success" : "text-primary")} />}
+        </Button>
         <Button variant="outline" className="h-8 w-10 gap-1 px-0 sm:h-9 sm:w-auto sm:px-3" onClick={() => setLang(lang === "hi" ? "en" : "hi")} aria-label={lang === "hi" ? "Switch to English" : "हिंदी में बदलें"}>
           <Languages className="size-4 text-primary" /> <span className="text-xs font-bold sm:text-sm">{lang === "hi" ? "EN" : "हिं"}</span>
         </Button>
@@ -218,7 +231,7 @@ function CustomerPage() {
         onAccount={() => setProfileOpen(true)}
       />
       <ProfileSheet open={profileOpen} onOpenChange={setProfileOpen} />
-      <Checkout open={open} onOpenChange={setOpen} cart={cart} zoneId={zoneId} onPlaced={(n) => { setMyOrders((m) => [n, ...m]); setCart([]); setOpen(false); }} />
+      <Checkout open={open} onOpenChange={setOpen} cart={cart} zoneId={zoneId} here={here} onPlaced={(n) => { setMyOrders((m) => [n, ...m]); setCart([]); setOpen(false); }} />
     </Shell>
   );
 }
@@ -259,7 +272,7 @@ function Tracker({ order: o, onCancel }: { order: Order; onCancel: () => void })
   );
 }
 
-function Checkout({ open, onOpenChange, cart, zoneId, onPlaced }: { open: boolean; onOpenChange: (o: boolean) => void; cart: CartLine[]; zoneId: string; onPlaced: (n: number) => void }) {
+function Checkout({ open, onOpenChange, cart, zoneId, here, onPlaced }: { open: boolean; onOpenChange: (o: boolean) => void; cart: CartLine[]; zoneId: string; here?: Pin | undefined; onPlaced: (n: number) => void }) {
   const { t: tr, lang } = useLang(); const tx = useTx();
   const { state, actions } = useDM();
   const [name, setName] = useState(state.profile.name); const [phone, setPhone] = useState(state.profile.phone);
@@ -271,6 +284,7 @@ function Checkout({ open, onOpenChange, cart, zoneId, onPlaced }: { open: boolea
   }, [open, state.profile]); const [note, setNote] = useState("");
   const [voice, setVoice] = useState<string>();
   const [pin, setPin] = useState<Pin>();
+  useEffect(() => { if (here) setPin(here); }, [here]);
   const [pay, setPay] = useState<PaymentMode>("UPI_PREPAID");
   const zone = state.zones.find((z) => z.id === zoneId)!;
   const lines = useMemo(() => cart.flatMap((c) => {
