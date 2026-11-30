@@ -88,7 +88,6 @@ function CustomerPage() {
       }
       actions={<>
         <span className="hidden items-center gap-1 rounded-full bg-success-soft px-3 py-1.5 text-sm font-semibold md:flex"><Clock className="size-4 text-success" /> {zone.mins}–{zone.mins + 10} min</span>
-        <span className="hidden rounded-full bg-secondary px-3 py-1.5 text-sm font-semibold md:inline">{state.rainSurge && "🌧️ "}Delivery {rupee(zone.deliveryFee + (state.rainSurge ? 15 : 0))}</span>
         <Button variant="outline" onClick={() => setProfileOpen(true)} aria-label="Profile">
           <User className="size-5" /> <span className="hidden max-w-24 truncate sm:inline">{state.profile.name || "Account"}</span>
         </Button>
