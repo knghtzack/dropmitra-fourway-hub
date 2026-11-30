@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
-import { Camera, User, LogOut, Clock, CheckCircle2, Minus, Plus, Search, ShoppingCart, LocateFixed, Loader2, ArrowLeft, Phone } from "lucide-react";
+import { Camera, User, LogOut, Clock, CheckCircle2, Minus, Plus, Search, ShoppingCart, LocateFixed, Loader2, ArrowLeft, Phone, ChevronRight, FileText, ShieldCheck, Headset } from "lucide-react";
 import { Logo, Shell } from "@/components/dm/Shell";
 import { BottomMenu, type BottomTab } from "@/components/dm/BottomMenu";
 import { productImages } from "@/lib/productImages";
@@ -395,6 +395,21 @@ function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; chi
   );
 }
 
+function InfoRow({ icon, label, value, href }: { icon: ReactNode; label: string; value?: string; href: string }) {
+  return (
+    <a
+      href={href}
+      {...(href.startsWith("tel:") ? {} : { target: "_blank", rel: "noopener noreferrer" })}
+      className="flex items-center gap-3 rounded-xl border bg-card p-3 text-sm font-semibold transition-colors hover:bg-secondary"
+    >
+      <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-secondary text-primary">{icon}</span>
+      <span className="min-w-0 flex-1">{label}</span>
+      {value && <span className="shrink-0 text-xs font-bold text-primary">{value}</span>}
+      <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
+    </a>
+  );
+}
+
 function ProfileSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
   const { t: tr } = useLang(); const tx = useTx();
   const { state, update } = useDM();
@@ -448,6 +463,7 @@ function ProfileSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (o:
         <SheetHeader className="gap-1">
           <div className="flex justify-center pb-1"><Logo /></div>
           <SheetTitle className="font-display text-2xl">{session && pr.name ? `${tr("नमस्ते", "Hello")}, ${pr.name}` : tr("मेरा खाता", "My Account")}</SheetTitle>
+          <p className="text-center text-sm text-muted-foreground">{tr("खाना हो या रसाम, ड्रॉपमित्र है न!", "Food or groceries, delivered home!")}</p>
         </SheetHeader>
         {!session ? (
           authView === "reset" ? (
@@ -524,6 +540,14 @@ function ProfileSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (o:
                   <span>#{o.number} · {o.items.length} {tr("सामान", "items")}</span><span>{rupee(o.grandTotal)} · {tx(o.status)}</span>
                 </div>
               ))}
+            <div className="mt-4">
+              <h3 className="font-display text-lg font-bold">{tr("मदद और जानकारी", "Help & info")}</h3>
+              <div className="mt-2 grid gap-2">
+                <InfoRow icon={<Headset className="size-4" />} label={tr("मदद केंद्र पर कॉल करें", "Call the help desk")} value={SUPPORT_PHONE} href={`tel:${SUPPORT_PHONE.replace(/\s/g, "")}`} />
+                <InfoRow icon={<FileText className="size-4" />} label={tr("नियम और सर्तें", "Terms of Service")} href="/terms" />
+                <InfoRow icon={<ShieldCheck className="size-4" />} label={tr("गोपनीयता नीती", "Privacy Policy")} href="/privacy" />
+              </div>
+            </div>
             <Button variant="ghost" className="mt-3" onClick={() => void logout()}>
               <LogOut className="size-4" /> {tr("बाहर निकलें", "Log out")}
             </Button>
