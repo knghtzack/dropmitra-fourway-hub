@@ -22,10 +22,12 @@ export interface Order {
 export interface Parchi { id: string; customerName: string; phone: string; zoneId: string; image: string; status: "NEW" | "BILLED"; createdAt: number; note?: string }
 export interface Settlement { id: string; kind: "partner_payout" | "rider_cash_handover"; entity: string; amount: number; at: number }
 
+export interface Profile { name: string; phone: string; zoneId: string; landmark: string }
 export interface DMState {
   zones: Zone[]; shops: Shop[]; products: Product[]; orders: Order[]; parchis: Parchi[];
   settlements: Settlement[]; rainSurge: boolean; riderOnDuty: boolean; codLimit: number;
   broadcasts: { text: string; at: number }[]; nextNumber: number;
+  profile: Profile;
 }
 
 const p = (id: string, shopId: string, category: string, name: string, tags: string, base: number, app: number, mrp: number, veg = true, bestseller = false, rating = 4.2, ratingCount = 48): Product =>
@@ -63,6 +65,7 @@ export const seed = (): DMState => ({
   ],
   orders: [], parchis: [], settlements: [], broadcasts: [],
   rainSurge: false, riderOnDuty: true, codLimit: 3000, nextNumber: 1001,
+  profile: { name: "", phone: "", zoneId: "z1", landmark: "" },
 });
 
 const KEY = "dropmitra-demo-v2";
@@ -85,7 +88,7 @@ function useDMStore() {
   const [loaded, setLoaded] = useState(false);
   useEffect(() => {
     const raw = localStorage.getItem(KEY);
-    if (raw) try { setState(JSON.parse(raw) as DMState); } catch { /* keep seed */ }
+    if (raw) try { setState({ ...seed(), ...(JSON.parse(raw) as Partial<DMState>) }); } catch { /* keep seed */ }
     setLoaded(true);
     const onStorage = (e: StorageEvent) => {
       if (e.key === KEY && e.newValue) setState(JSON.parse(e.newValue) as DMState);

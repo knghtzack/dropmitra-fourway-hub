@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { toast } from "sonner";
-import { Camera, Clock, MapPin, CheckCircle2, Minus, Plus, Search, ShoppingCart } from "lucide-react";
+import { Camera, User, LogOut, Clock, MapPin, CheckCircle2, Minus, Plus, Search, ShoppingCart } from "lucide-react";
 import { Shell } from "@/components/dm/Shell";
 import { VoiceRecorder } from "@/components/dm/VoiceRecorder";
 import { useDM, statusLabel, paymentLabel, type CartLine, type Order } from "@/lib/store";
@@ -30,7 +30,8 @@ export const Route = createFileRoute("/customer")({
 
 function CustomerPage() {
   const { state, actions, update } = useDM();
-  const [zoneId, setZoneId] = useState("z1");
+  const [zoneId, setZoneId] = useState(state.profile.zoneId);
+  const [profileOpen, setProfileOpen] = useState(false);
   const [tab, setTab] = useState<"food" | "grocery">("food");
   const [diet, setDiet] = useState<"all" | "veg" | "nonveg">("all");
   const [shopSel, setShopSel] = useState<string | null>(null);
@@ -70,7 +71,7 @@ function CustomerPage() {
     img.src = URL.createObjectURL(f);
   };
 
-  const tracked = state.orders.filter((o) => myOrders.includes(o.number));
+  const tracked = state.orders.filter((o) => myOrders.includes(o.number) || (state.profile.phone && o.phone === state.profile.phone && o.status !== "DELIVERED" && o.status !== "CANCELLED"));
 
   return (
     <Shell
@@ -88,6 +89,9 @@ function CustomerPage() {
       actions={<>
         <span className="hidden items-center gap-1 rounded-full bg-success-soft px-3 py-1.5 text-sm font-semibold md:flex"><Clock className="size-4 text-success" /> {zone.mins}–{zone.mins + 10} min</span>
         <span className="hidden rounded-full bg-secondary px-3 py-1.5 text-sm font-semibold md:inline">{state.rainSurge && "🌧️ "}Delivery {rupee(zone.deliveryFee + (state.rainSurge ? 15 : 0))}</span>
+        <Button variant="outline" onClick={() => setProfileOpen(true)} aria-label="Profile">
+          <User className="size-5" /> <span className="hidden max-w-24 truncate sm:inline">{state.profile.name || "Account"}</span>
+        </Button>
         <Button variant="outline" className="relative" onClick={() => count > 0 && setOpen(true)} aria-label="Cart">
           <ShoppingCart className="size-5" />
           {count > 0 && <span className="absolute -right-2 -top-2 grid size-5 place-items-center rounded-full bg-primary text-xs font-bold text-primary-foreground">{count}</span>}
@@ -181,6 +185,7 @@ function CustomerPage() {
           <ShoppingCart className="size-5" /> <b>{count} item</b> <span className="ml-auto font-display text-lg font-bold">Cart dekhein →</span>
         </button>
       )}
+      <ProfileSheet open={profileOpen} onOpenChange={setProfileOpen} />
       <Checkout open={open} onOpenChange={setOpen} cart={cart} zoneId={zoneId} onPlaced={(n) => { setMyOrders((m) => [n, ...m]); setCart([]); setOpen(false); }} />
     </Shell>
   );
@@ -206,8 +211,13 @@ function Tracker({ order: o, onCancel }: { order: Order; onCancel: () => void })
 
 function Checkout({ open, onOpenChange, cart, zoneId, onPlaced }: { open: boolean; onOpenChange: (o: boolean) => void; cart: CartLine[]; zoneId: string; onPlaced: (n: number) => void }) {
   const { state, actions } = useDM();
-  const [name, setName] = useState(""); const [phone, setPhone] = useState("");
-  const [landmark, setLandmark] = useState(""); const [note, setNote] = useState("");
+  const [name, setName] = useState(state.profile.name); const [phone, setPhone] = useState(state.profile.phone);
+  const [landmark, setLandmark] = useState(state.profile.landmark);
+  useEffect(() => {
+    if (!open) return;
+    const pr = state.profile;
+    setName((v) => v || pr.name); setPhone((v) => v || pr.phone); setLandmark((v) => v || pr.landmark);
+  }, [open, state.profile]); const [note, setNote] = useState("");
   const [voice, setVoice] = useState<string>();
   const [pay, setPay] = useState<PaymentMode>("UPI_PREPAID");
   const zone = state.zones.find((z) => z.id === zoneId)!;
@@ -281,5 +291,47 @@ function Rating({ r, n, label }: { r: number; n: number; label?: string }) {
 function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; children: ReactNode }) {
   return (
     <button onClick={onClick} className={cn("flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-sm", on ? "border-primary bg-primary text-primary-foreground" : "bg-card")}>{children}</button>
+  );
+}
+
+function ProfileSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
+  const { state, update } = useDM();
+  const pr = state.profile;
+  const [f, setF] = useState(pr);
+  const set = (k: keyof typeof f, v: string) => setF((x) => ({ ...x, [k]: v }));
+  const valid = f.name.trim() && /^\d{10}$/.test(f.phone);
+  const history = pr.phone ? state.orders.filter((o) => o.phone === pr.phone) : [];
+  return (
+    <Sheet open={open} onOpenChange={(o) => { if (o) setF(pr); onOpenChange(o); }}>
+      <SheetContent className="w-full overflow-y-auto sm:max-w-md">
+        <SheetHeader><SheetTitle className="font-display text-2xl">{pr.name ? `Namaste, ${pr.name}` : "Mera Account"}</SheetTitle></SheetHeader>
+        <div className="space-y-4 px-4 pb-6">
+          <div className="grid gap-2">
+            <Label htmlFor="pf-nm">Naam</Label><Input id="pf-nm" value={f.name} onChange={(e) => set("name", e.target.value)} />
+            <Label htmlFor="pf-ph">Mobile number</Label><Input id="pf-ph" inputMode="numeric" maxLength={10} value={f.phone} onChange={(e) => set("phone", e.target.value.replace(/\D/g, ""))} />
+            <Label htmlFor="pf-zn">Mera mohalla</Label>
+            <select id="pf-zn" value={f.zoneId} onChange={(e) => set("zoneId", e.target.value)} className="h-9 rounded-md border bg-background px-2">
+              {state.zones.map((z) => <option key={z.id} value={z.id}>{z.name}</option>)}
+            </select>
+            <Label htmlFor="pf-lm">Ghar ka landmark</Label><Input id="pf-lm" placeholder="Hanuman Mandir ke peeche, neela gate" value={f.landmark} onChange={(e) => set("landmark", e.target.value)} />
+            <Button disabled={!valid} onClick={() => { update((s) => ({ ...s, profile: f })); toast.success("Profile save ho gayi"); }}>Save karein</Button>
+          </div>
+          {pr.phone && (
+            <div>
+              <h3 className="font-display text-lg font-bold">Mere Orders</h3>
+              {history.length === 0 ? <p className="text-sm text-muted-foreground">Abhi tak koi order nahi.</p>
+                : history.map((o) => (
+                  <div key={o.id} className="mt-2 flex justify-between rounded-lg border p-2 text-sm">
+                    <span>#{o.number} · {o.items.length} item</span><span>{rupee(o.grandTotal)} · {statusLabel[o.status]}</span>
+                  </div>
+                ))}
+              <Button variant="ghost" className="mt-3" onClick={() => { update((s) => ({ ...s, profile: { name: "", phone: "", zoneId: "z1", landmark: "" } })); setF({ name: "", phone: "", zoneId: "z1", landmark: "" }); }}>
+                <LogOut className="size-4" /> Logout
+              </Button>
+            </div>
+          )}
+        </div>
+      </SheetContent>
+    </Sheet>
   );
 }
