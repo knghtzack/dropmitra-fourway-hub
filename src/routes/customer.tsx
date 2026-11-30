@@ -75,11 +75,11 @@ function CustomerPage() {
   return (
     <Shell
       center={
-        <label className="flex max-w-52 items-center gap-1.5 rounded-lg border bg-background px-2 py-1 hover:border-primary">
+        <label className="relative flex w-fit max-w-52 items-center gap-1.5 rounded-lg border bg-background p-2 sm:w-full sm:px-2 sm:py-1 hover:border-primary">
           <MapPin className="size-4 shrink-0 text-primary" />
-          <span className="min-w-0 flex-1">
-            <span className="block whitespace-nowrap text-[10px] leading-tight font-semibold uppercase tracking-wide text-muted-foreground">Deliver karein</span>
-            <select aria-label="Mohalla" value={zoneId} onChange={(e) => setZoneId(e.target.value)} className="w-full cursor-pointer truncate bg-transparent font-display text-sm font-bold leading-tight outline-hidden">
+          <span className="min-w-0 sm:flex-1">
+            <span className="hidden whitespace-nowrap sm:block text-[10px] leading-tight font-semibold uppercase tracking-wide text-muted-foreground">Deliver karein</span>
+            <select aria-label="Mohalla" value={zoneId} onChange={(e) => setZoneId(e.target.value)} className="absolute inset-0 w-full cursor-pointer opacity-0 sm:static sm:truncate sm:bg-transparent sm:opacity-100 font-display text-sm font-bold leading-tight outline-hidden">
               {state.zones.filter((z) => z.serviceable).map((z) => <option key={z.id} value={z.id}>{z.name}</option>)}
             </select>
           </span>
