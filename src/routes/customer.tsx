@@ -502,7 +502,7 @@ function ProfileSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (o:
   return (
     <Sheet open={open} onOpenChange={(o) => { if (o) setF(pr); onOpenChange(o); }}>
       <SheetContent className="w-full overflow-x-hidden overflow-y-auto sm:max-w-md">
-        <SheetHeader className="gap-1">
+        <SheetHeader className="gap-1 pt-6 sm:pt-8">
           <div className="flex justify-center pb-1"><Logo /></div>
           <SheetTitle className="font-display text-2xl">{session && pr.name ? `${tr("नमस्ते", "Hello")}, ${pr.name}` : tr("मेरा खाता", "My Account")}</SheetTitle>
           <p className="text-center text-sm text-muted-foreground">{tr("खाना हो या रसाम, ड्रॉपमित्र है न!", "Food or groceries, delivered home!")}</p>
