@@ -11,6 +11,9 @@ import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 import { DeliveryControls } from "@/components/dm/DeliveryControls";
+import { StockResolution } from "@/components/dm/StockResolution";
+import { CANCEL_WINDOW_MS } from "@/lib/orderWorkflow";
+import { useSiren } from "@/components/dm/useSiren";
 
 export const Route = createFileRoute("/admin")({
   head: () => ({
@@ -28,9 +31,14 @@ export const Route = createFileRoute("/admin")({
 
 function AdminPage() {
   const { state } = useDM();
+  const [sound, setSound] = useState(false);
+  const rejected = state.orders.filter((o) => o.status === "REJECTED_BY_PARTNER");
+  useSiren(rejected.length > 0, sound, rejected.map((o) => o.id).sort().join(","));
   const today = state.orders.filter((o) => o.status === "DELIVERED");
   return (
     <Shell wide app="Admin">
+      <Button variant="outline" className="mb-3" disabled={sound} onClick={() => setSound(true)}>{sound ? "Stock alert sound enabled" : "Enable stock alert sound"}</Button>
+      {rejected.length > 0 && <div role="alert" className="mb-4 border-l-4 border-destructive bg-destructive-soft p-3 font-semibold text-destructive">{rejected.length} stock rejection(s) — call the customer to arrange a swap or demo refund.</div>}
       <div className="mb-4 grid grid-cols-2 gap-3 md:grid-cols-4">
         <Stat k="Aaj ke orders" v={String(state.orders.length)} />
         <Stat k="Delivered" v={String(today.length)} />
@@ -77,7 +85,7 @@ function Kanban() {
             <div className="px-2 py-1 font-display font-bold">{c.title} ({list.length})</div>
             <div className="space-y-2">
               {list.map((o) => {
-                const late = o.status === "AWAITING_PARTNER_CONFIRM" && now - o.createdAt > 120_000;
+                const late = Object.values(o.sub).some((s) => s.status === "PENDING") && now - o.createdAt >= CANCEL_WINDOW_MS;
                 const rejected = o.status === "REJECTED_BY_PARTNER";
                 return (
                   <div key={o.id} className={cn("rounded-xl border bg-card p-3 text-sm", (late || rejected) && "animate-blink border-2 border-destructive bg-destructive-soft")}>
@@ -89,8 +97,12 @@ function Kanban() {
                     {(late || rejected) && (
                       <div className="mt-2 grid gap-1">
                         <Button asChild size="sm" variant="outline"><a href={`tel:${rejected ? o.phone : state.shops.find((s) => o.sub[s.id]?.status === "PENDING")?.phone ?? ""}`}>📞 {rejected ? "Customer" : "Partner"} ko call</a></Button>
-                        <Button size="sm" onClick={() => actions.forceAccept(o.id)}>Force-Accept + Rider Assign</Button>
-                        {rejected && <Button size="sm" variant="destructive" onClick={() => { actions.refund(o.id); toast.success(`${rupee(o.prepaid)} UPI refund bhej diya`); }}>1-Click UPI Refund</Button>}
+                        {!rejected && <Button size="sm" onClick={() => actions.forceAccept(o.id)}>Force-Accept + Rider Assign</Button>}
+                        {rejected && <>
+                          <StockResolution order={o} />
+                          <Button size="sm" variant="destructive" onClick={() => { actions.refund(o.id); toast.info(`Demo refund recorded: ${rupee(o.prepaid)}. No real UPI transfer.`); }}>1-Click Demo UPI Refund · {rupee(o.prepaid)}</Button>
+                          <p className="text-xs text-muted-foreground">No payment provider connected; this does not send money.</p>
+                        </>}
                       </div>
                     )}
                   </div>

@@ -25,6 +25,7 @@ import { useLang, useTx } from "@/lib/i18n";
 import { Languages } from "lucide-react";
 import { deliveryRouteKey, useDeliveryRoute, validCoordinate } from "@/lib/delivery";
 import { DELIVERY_MILEAGE_KMPL } from "@/lib/pricing";
+import { canCustomerCancel, CANCEL_WINDOW_MS, useOrderClock } from "@/lib/orderWorkflow";
 
 export const Route = createFileRoute("/customer")({
   head: () => ({
@@ -293,6 +294,9 @@ function OrdersPanel({ myOrders }: { myOrders: number[] }) {
 
 function Tracker({ order: o, onCancel }: { order: Order; onCancel: () => void }) {
   const { t: tr } = useLang(); const tx = useTx();
+  const now = useOrderClock();
+  const canCancel = canCustomerCancel(o, now);
+  const seconds = Math.max(0, Math.ceil((o.createdAt + CANCEL_WINDOW_MS - now) / 1000));
   const steps = [tr("ऑर्डर हुआ", "Order placed"), tr("दुकान पर तैयार", "Ready at shop"), tr("सवार ने उठाया", "Picked up"), tr("पहुँच गया", "Delivered")];
   const idx = o.status === "DELIVERED" ? 3 : o.status === "OUT_FOR_DELIVERY" ? 2 : o.status === "AWAITING_PARTNER_CONFIRM" ? 0 : 1;
   const bad = o.status === "REJECTED_BY_PARTNER" || o.status === "CANCELLED";
@@ -303,7 +307,9 @@ function Tracker({ order: o, onCancel }: { order: Order; onCancel: () => void })
       {!bad && <div className="mt-3 grid grid-cols-4 gap-1">
         {steps.map((s, i) => <div key={s} className="text-center text-xs"><div className={cn("mb-1 h-1.5 rounded-full", i <= idx ? "bg-success" : "bg-muted")} />{s}</div>)}
       </div>}
-      {o.status === "AWAITING_PARTNER_CONFIRM" && <Button variant="outline" size="sm" className="mt-3" onClick={onCancel}>{tr("रद्द करें (दुकान के स्वीकार करने से पहले)", "Cancel (before the shop accepts)")}</Button>}
+      {canCancel && <Button variant="outline" size="sm" className="mt-3" onClick={onCancel}>{tr("रद्द करें", "Cancel")} · {seconds} {tr("सेकंड शेष", "seconds left")}</Button>}
+      {now > 0 && o.status === "AWAITING_PARTNER_CONFIRM" && !canCancel && <p className="mt-3 text-sm text-warning">{tr("रद्द करने के 60 सेकंड पूरे हो चुके हैं। संचालक दुकान से संपर्क कर रहे हैं।", "The 60-second cancellation window has ended. Admin is following up with the shop.")}</p>}
+      {o.demoRefund && <p className="mt-3 text-sm text-muted-foreground">{tr(`नमूना वापसी दर्ज: ${rupee(o.demoRefund.amount)}। असली पैसा नहीं भेजा गया।`, `Demo refund recorded: ${rupee(o.demoRefund.amount)}. No money was transferred.`)}</p>}
       {o.status === "LOCKED_PREPARING" && o.type !== "grocery_only" && <p className="mt-3 rounded-lg bg-warning-soft p-2 text-sm">{tr("🔒 खाना बनना शुरू हो चुका है — अब यह ऑर्डर रद्द या वापस नहीं हो सकता।", "🔒 Cooking has started — this order can no longer be cancelled or refunded.")}</p>}
       {o.status === "OUT_FOR_DELIVERY" && <a href="tel:9000000099" className="mt-3 inline-block text-sm font-semibold text-primary">{tr("📞 सवार को फ़ोन करें", "📞 Call rider")}</a>}
     </div>

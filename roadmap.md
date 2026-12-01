@@ -2,3 +2,8 @@
 - [x] Add optional store coordinates and petrol price controls to the demo Admin screen.
 - [x] Calculate road distance from pickup stores to the customer and apply 45 km/L fuel pricing.
 - [x] Preserve quoted distance on orders; verify pricing and mobile checkout.
+
+# Order confirmation
+- [x] Enforce 60-second cancellation and immediate partner lock; test boundary rules.
+- [x] Refresh the 30-second partner siren on incoming orders and alert Admin on rejection.
+- [x] Add customer-confirmed stock replacements and clearly labelled demo refunds; verify across role screens.

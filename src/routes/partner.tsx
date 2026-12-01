@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
+import { CANCEL_WINDOW_MS, useOrderClock } from "@/lib/orderWorkflow";
 
 export const Route = createFileRoute("/partner")({
   head: () => ({
@@ -28,11 +29,12 @@ function PartnerPage() {
   const { state, update, actions } = useDM();
   const [shopId, setShopId] = useState("s1");
   const [sound, setSound] = useState(false);
+  const now = useOrderClock();
   const shop = state.shops.find((s) => s.id === shopId)!;
   const mine = state.orders.filter((o) => o.sub[shopId] && o.status !== "CANCELLED");
   const fresh = mine.filter((o) => o.sub[shopId]?.status === "PENDING");
   const queue = mine.filter((o) => o.sub[shopId]?.status === "ACCEPTED");
-  useSiren(fresh.length > 0, sound);
+  useSiren(fresh.length > 0, sound, fresh.map((o) => o.id).sort().join(","));
   const myItems = (o: (typeof mine)[number]) => o.items.filter((i) => i.shopId === shopId);
   const payout = (o: (typeof mine)[number]) => myItems(o).reduce((s, i) => s + i.base * i.qty, 0);
   const today = mine.filter((o) => ["READY", "PICKED"].includes(o.sub[shopId]?.status ?? ""));
@@ -59,8 +61,9 @@ function PartnerPage() {
           <ul className="my-2 text-lg">{myItems(o).map((i) => <li key={i.productId}>{i.qty} × {i.name}</li>)}</ul>
           <div className="text-muted-foreground">Aapko milega: <b className="text-2xl text-foreground">{rupee(payout(o))}</b></div>
           <div className="mt-3 text-sm font-semibold">Accept — kitni der mein taiyaar?</div>
+          {now > 0 && <p className="text-sm text-warning">{Math.max(0, Math.ceil((o.createdAt + CANCEL_WINDOW_MS - now) / 1000))} seconds left · {now - o.createdAt >= CANCEL_WINDOW_MS ? "Admin follow-up required" : "Confirm stock"}</p>}
           <div className="mt-1 grid grid-cols-4 gap-2">
-            {[15, 25, 35].map((m) => <Button key={m} className="h-12 bg-success text-success-foreground hover:bg-success/90" onClick={() => actions.partnerAccept(o.id, shopId, m)}>{m} min</Button>)}
+            {[15, 25, 35].map((m) => <Button key={m} className="h-12 bg-success text-success-foreground hover:bg-success/90" onClick={() => actions.partnerAccept(o.id, shopId, m)}>Accept · {m} min</Button>)}
             <Button variant="destructive" className="h-12" onClick={() => actions.partnerReject(o.id, shopId)}>Reject</Button>
           </div>
         </div>
@@ -75,6 +78,7 @@ function PartnerPage() {
               <div className="flex justify-between"><b>#{o.number}</b><span className="text-sm text-muted-foreground">{o.sub[shopId]?.prepMins} min</span></div>
               <ul className="text-sm">{myItems(o).map((i) => <li key={i.productId}>{i.qty} × {i.name}</li>)}</ul>
               <Button className="mt-2 w-full" onClick={() => actions.partnerReady(o.id, shopId)}>📦 Packet Ready for Rider</Button>
+              <Button variant="destructive" className="mt-2 w-full" onClick={() => actions.partnerReject(o.id, shopId)}>Reject — Out of stock</Button>
             </div>
           ))}
         </TabsContent>

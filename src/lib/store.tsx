@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { codToCollect, quote, type PaymentMode, type OrderType, type ShopType, type Zone } from "./pricing";
 import { deliveryRouteKey, validCoordinate, type Coordinate } from "./delivery";
+import { acceptPartnerOrder, cancelCustomerOrder, deriveOrderStatus, rejectPartnerOrder, swapRejectedItem } from "./orderWorkflow";
 
 export interface Shop { id: string; name: string; type: ShopType; address: string; open: boolean; phone: string; rating: number; ratingCount: number; location?: Coordinate }
 export interface Product {
@@ -20,6 +21,8 @@ export interface Order {
   riderPayout: number; profit: number; payment: PaymentMode; prepaid: number; cod: number;
   status: OrderStatus; riderAssigned: boolean; createdAt: number; deliveredAt?: number;
   distanceKm?: number; petrolPricePerLitre?: number; deliveryRoute?: string;
+  demoRefund?: { amount: number; at: number };
+  lockedAt?: number;
 }
 export interface Parchi { id: string; customerName: string; phone: string; zoneId: string; image: string; status: "NEW" | "BILLED"; createdAt: number; note?: string }
 export interface Settlement { id: string; kind: "partner_payout" | "rider_cash_handover"; entity: string; amount: number; at: number }
@@ -78,14 +81,7 @@ const uid = () => Math.random().toString(36).slice(2, 10);
 export interface CartLine { productId: string; qty: number }
 export interface PlaceInput { cart: CartLine[]; zoneId: string; customerName: string; phone: string; landmark: string; pin?: { lat: number; lng: number; address?: string }; voiceNote?: string; customNote?: string; payment: PaymentMode; deliveryRoute?: { key: string; distanceKm: number } }
 
-function derive(o: Order): OrderStatus {
-  if (o.status === "DELIVERED" || o.status === "OUT_FOR_DELIVERY" || o.status === "CANCELLED") return o.status;
-  const subs = Object.values(o.sub);
-  if (subs.some((s) => s.status === "REJECTED")) return "REJECTED_BY_PARTNER";
-  if (subs.every((s) => s.status === "READY" || s.status === "PICKED")) return "READY_FOR_PICKUP";
-  if (subs.every((s) => s.status !== "PENDING")) return "LOCKED_PREPARING";
-  return "AWAITING_PARTNER_CONFIRM";
-}
+const derive = deriveOrderStatus;
 
 function useDMStore() {
   const [state, setState] = useState<DMState>(seed);
@@ -142,13 +138,17 @@ function useDMStore() {
       });
       return num;
     },
-    cancelOrder: (id: string) => updOrder(id, (o) => (o.status === "AWAITING_PARTNER_CONFIRM" ? { ...o, status: "CANCELLED" } : o)),
-    partnerAccept: (id: string, shopId: string, prepMins: number) => updOrder(id, (o) => ({ ...o, sub: { ...o.sub, [shopId]: { status: "ACCEPTED", prepMins } } })),
-    partnerReject: (id: string, shopId: string) => updOrder(id, (o) => ({ ...o, sub: { ...o.sub, [shopId]: { status: "REJECTED" } } })),
+    cancelOrder: (id: string) => updOrder(id, (o) => cancelCustomerOrder(o, Date.now())),
+    partnerAccept: (id: string, shopId: string, prepMins: number) => updOrder(id, (o) => acceptPartnerOrder(o, shopId, prepMins)),
+    partnerReject: (id: string, shopId: string) => updOrder(id, (o) => rejectPartnerOrder(o, shopId)),
+    swapItem: (id: string, productId: string, replacementId: string, confirmed: boolean) => {
+      const replacement = state.products.find((p) => p.id === replacementId);
+      if (replacement) updOrder(id, (o) => swapRejectedItem(o, productId, replacement, confirmed));
+    },
     partnerReady: (id: string, shopId: string) => updOrder(id, (o) => ({ ...o, sub: { ...o.sub, [shopId]: { ...o.sub[shopId], status: "READY" } } })),
-    forceAccept: (id: string) => updOrder(id, (o) => ({ ...o, riderAssigned: true, sub: Object.fromEntries(Object.entries(o.sub).map(([k, v]) => [k, v.status === "PENDING" || v.status === "REJECTED" ? { status: "ACCEPTED" as SubStatus, prepMins: 25 } : v])) })),
+    forceAccept: (id: string) => updOrder(id, (o) => o.status === "CANCELLED" || o.status === "REJECTED_BY_PARTNER" ? o : ({ ...o, lockedAt: o.lockedAt ?? Date.now(), riderAssigned: true, sub: Object.fromEntries(Object.entries(o.sub).map(([k, v]) => [k, v.status === "PENDING" ? { status: "ACCEPTED" as SubStatus, prepMins: 25 } : v])) })),
     assignRider: (id: string) => updOrder(id, (o) => ({ ...o, riderAssigned: true })),
-    refund: (id: string) => updOrder(id, (o) => ({ ...o, status: "CANCELLED", sub: Object.fromEntries(Object.keys(o.sub).map((k) => [k, { status: "REJECTED" as SubStatus }])) })),
+    refund: (id: string) => updOrder(id, (o) => o.status === "REJECTED_BY_PARTNER" ? { ...o, status: "CANCELLED", demoRefund: { amount: o.prepaid, at: Date.now() } } : o),
     riderPick: (id: string, shopId: string) => updOrder(id, (o) => {
       const sub = { ...o.sub, [shopId]: { ...o.sub[shopId], status: "PICKED" as SubStatus } };
       const all = Object.values(sub).every((v) => v.status === "PICKED");
