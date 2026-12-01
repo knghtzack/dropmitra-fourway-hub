@@ -7,3 +7,8 @@
 - [x] Enforce 60-second cancellation and immediate partner lock; test boundary rules.
 - [x] Refresh the 30-second partner siren on incoming orders and alert Admin on rejection.
 - [x] Add customer-confirmed stock replacements and clearly labelled demo refunds; verify across role screens.
+
+# Customer footer
+- [x] Add bilingual footer and linked policy, help, contact and joining pages without links to operational role screens.
+- [x] Verify footer navigation and phone layout.
+- [x] Add chat-only support for complaints and enquiries, with an Admin reply inbox.

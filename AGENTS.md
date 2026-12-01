@@ -30,6 +30,8 @@ use the editor.
 <!-- LOVABLE:END -->
 
 ## DropMitra
+- Customer footer links to public policy, help and enquiry routes, never operational partner/rider/admin screens; support content shares a bilingual layout and does not claim to submit requests without a connected contact channel.
+- Support chat uses the existing browser-local demo store with a customer thread ID in localStorage and a separate Admin inbox; it is not a private, cross-device production support service.
 - Each role (/customer, /partner, /rider, /admin) is a separate screen with no links between them; / redirects to /customer. They live in one codebase sharing `src/lib/store.tsx`; currently a browser-local demo store (localStorage, synced across tabs) — replace with Lovable Cloud tables + sign-in when going live.
 - Pricing logic stays pure in `src/lib/pricing.ts` with tests in `src/test/pricing.test.ts`; UI never recomputes fees itself.
 - Order transition guards live in `orderWorkflow.ts` and are shared by store actions and customer timers; replacement stays in the same shop at the paid item price to avoid changing payment and delivery quotes in the demo. Refund records are simulations until a real payment provider is integrated.

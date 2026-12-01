@@ -11,10 +11,16 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdminRouteImport } from './routes/admin'
+import { Route as ContactRouteImport } from './routes/contact'
 import { Route as CustomerRouteImport } from './routes/customer'
+import { Route as HelpRouteImport } from './routes/help'
+import { Route as JoinPartnerRouteImport } from './routes/join-partner'
+import { Route as JoinRiderRouteImport } from './routes/join-rider'
 import { Route as PartnerRouteImport } from './routes/partner'
 import { Route as PrivacyRouteImport } from './routes/privacy'
+import { Route as RefundsRouteImport } from './routes/refunds'
 import { Route as RiderRouteImport } from './routes/rider'
+import { Route as SupportChatRouteImport } from './routes/support-chat'
 import { Route as TermsRouteImport } from './routes/terms'
 
 const IndexRoute = IndexRouteImport.update({
@@ -27,9 +33,29 @@ const AdminRoute = AdminRouteImport.update({
   path: '/admin',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ContactRoute = ContactRouteImport.update({
+  id: '/contact',
+  path: '/contact',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const CustomerRoute = CustomerRouteImport.update({
   id: '/customer',
   path: '/customer',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HelpRoute = HelpRouteImport.update({
+  id: '/help',
+  path: '/help',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const JoinPartnerRoute = JoinPartnerRouteImport.update({
+  id: '/join-partner',
+  path: '/join-partner',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const JoinRiderRoute = JoinRiderRouteImport.update({
+  id: '/join-rider',
+  path: '/join-rider',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PartnerRoute = PartnerRouteImport.update({
@@ -42,9 +68,19 @@ const PrivacyRoute = PrivacyRouteImport.update({
   path: '/privacy',
   getParentRoute: () => rootRouteImport,
 } as any)
+const RefundsRoute = RefundsRouteImport.update({
+  id: '/refunds',
+  path: '/refunds',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const RiderRoute = RiderRouteImport.update({
   id: '/rider',
   path: '/rider',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SupportChatRoute = SupportChatRouteImport.update({
+  id: '/support-chat',
+  path: '/support-chat',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TermsRoute = TermsRouteImport.update({
@@ -56,56 +92,110 @@ const TermsRoute = TermsRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
+  '/contact': typeof ContactRoute
   '/customer': typeof CustomerRoute
+  '/help': typeof HelpRoute
+  '/join-partner': typeof JoinPartnerRoute
+  '/join-rider': typeof JoinRiderRoute
   '/partner': typeof PartnerRoute
   '/privacy': typeof PrivacyRoute
+  '/refunds': typeof RefundsRoute
   '/rider': typeof RiderRoute
+  '/support-chat': typeof SupportChatRoute
   '/terms': typeof TermsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
+  '/contact': typeof ContactRoute
   '/customer': typeof CustomerRoute
+  '/help': typeof HelpRoute
+  '/join-partner': typeof JoinPartnerRoute
+  '/join-rider': typeof JoinRiderRoute
   '/partner': typeof PartnerRoute
   '/privacy': typeof PrivacyRoute
+  '/refunds': typeof RefundsRoute
   '/rider': typeof RiderRoute
+  '/support-chat': typeof SupportChatRoute
   '/terms': typeof TermsRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
+  '/contact': typeof ContactRoute
   '/customer': typeof CustomerRoute
+  '/help': typeof HelpRoute
+  '/join-partner': typeof JoinPartnerRoute
+  '/join-rider': typeof JoinRiderRoute
   '/partner': typeof PartnerRoute
   '/privacy': typeof PrivacyRoute
+  '/refunds': typeof RefundsRoute
   '/rider': typeof RiderRoute
+  '/support-chat': typeof SupportChatRoute
   '/terms': typeof TermsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    '/' | '/admin' | '/customer' | '/partner' | '/privacy' | '/rider' | '/terms'
+    | '/'
+    | '/admin'
+    | '/contact'
+    | '/customer'
+    | '/help'
+    | '/join-partner'
+    | '/join-rider'
+    | '/partner'
+    | '/privacy'
+    | '/refunds'
+    | '/rider'
+    | '/support-chat'
+    | '/terms'
   fileRoutesByTo: FileRoutesByTo
   to:
-    '/' | '/admin' | '/customer' | '/partner' | '/privacy' | '/rider' | '/terms'
+    | '/'
+    | '/admin'
+    | '/contact'
+    | '/customer'
+    | '/help'
+    | '/join-partner'
+    | '/join-rider'
+    | '/partner'
+    | '/privacy'
+    | '/refunds'
+    | '/rider'
+    | '/support-chat'
+    | '/terms'
   id:
     | '__root__'
     | '/'
     | '/admin'
+    | '/contact'
     | '/customer'
+    | '/help'
+    | '/join-partner'
+    | '/join-rider'
     | '/partner'
     | '/privacy'
+    | '/refunds'
     | '/rider'
+    | '/support-chat'
     | '/terms'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AdminRoute: typeof AdminRoute
+  ContactRoute: typeof ContactRoute
   CustomerRoute: typeof CustomerRoute
+  HelpRoute: typeof HelpRoute
+  JoinPartnerRoute: typeof JoinPartnerRoute
+  JoinRiderRoute: typeof JoinRiderRoute
   PartnerRoute: typeof PartnerRoute
   PrivacyRoute: typeof PrivacyRoute
+  RefundsRoute: typeof RefundsRoute
   RiderRoute: typeof RiderRoute
+  SupportChatRoute: typeof SupportChatRoute
   TermsRoute: typeof TermsRoute
 }
 
@@ -125,11 +215,39 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/contact': {
+      id: '/contact'
+      path: '/contact'
+      fullPath: '/contact'
+      preLoaderRoute: typeof ContactRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/customer': {
       id: '/customer'
       path: '/customer'
       fullPath: '/customer'
       preLoaderRoute: typeof CustomerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/help': {
+      id: '/help'
+      path: '/help'
+      fullPath: '/help'
+      preLoaderRoute: typeof HelpRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/join-partner': {
+      id: '/join-partner'
+      path: '/join-partner'
+      fullPath: '/join-partner'
+      preLoaderRoute: typeof JoinPartnerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/join-rider': {
+      id: '/join-rider'
+      path: '/join-rider'
+      fullPath: '/join-rider'
+      preLoaderRoute: typeof JoinRiderRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/partner': {
@@ -146,11 +264,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PrivacyRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/refunds': {
+      id: '/refunds'
+      path: '/refunds'
+      fullPath: '/refunds'
+      preLoaderRoute: typeof RefundsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/rider': {
       id: '/rider'
       path: '/rider'
       fullPath: '/rider'
       preLoaderRoute: typeof RiderRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/support-chat': {
+      id: '/support-chat'
+      path: '/support-chat'
+      fullPath: '/support-chat'
+      preLoaderRoute: typeof SupportChatRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/terms': {
@@ -166,10 +298,16 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdminRoute: AdminRoute,
+  ContactRoute: ContactRoute,
   CustomerRoute: CustomerRoute,
+  HelpRoute: HelpRoute,
+  JoinPartnerRoute: JoinPartnerRoute,
+  JoinRiderRoute: JoinRiderRoute,
   PartnerRoute: PartnerRoute,
   PrivacyRoute: PrivacyRoute,
+  RefundsRoute: RefundsRoute,
   RiderRoute: RiderRoute,
+  SupportChatRoute: SupportChatRoute,
   TermsRoute: TermsRoute,
 }
 export const routeTree = rootRouteImport

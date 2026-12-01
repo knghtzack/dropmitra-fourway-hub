@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { Camera, User, LogOut, Clock, CheckCircle2, Minus, Plus, Search, ShoppingCart, Trash2, Store, LocateFixed, Loader2, ArrowLeft, Phone, ChevronRight, FileText, ShieldCheck, Headset } from "lucide-react";
 import { Logo, Shell } from "@/components/dm/Shell";
 import { BottomMenu, type BottomTab } from "@/components/dm/BottomMenu";
+import { CustomerFooter } from "@/components/dm/CustomerFooter";
 import { productImages } from "@/lib/productImages";
 import { PromoBanners, FlashDeals } from "@/components/dm/Promos";
 import { MapPicker, locateMe, type Pin } from "@/components/dm/MapPicker";
@@ -231,6 +232,7 @@ function CustomerPage() {
           <ShoppingCart className="size-4 sm:size-5" /> <b>{count} {tr("सामान", count === 1 ? "item" : "items")}</b> <span className="ml-auto font-display text-lg font-bold">{tr("थैला देखें →", "View cart →")}</span>
         </button>
       )}
+      <CustomerFooter />
       <BottomMenu
         view={view}
         onView={setView}

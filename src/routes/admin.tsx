@@ -14,6 +14,7 @@ import { DeliveryControls } from "@/components/dm/DeliveryControls";
 import { StockResolution } from "@/components/dm/StockResolution";
 import { CANCEL_WINDOW_MS } from "@/lib/orderWorkflow";
 import { useSiren } from "@/components/dm/useSiren";
+import { AdminSupportInbox } from "@/components/dm/SupportChat";
 
 export const Route = createFileRoute("/admin")({
   head: () => ({
@@ -49,6 +50,7 @@ function AdminPage() {
         <TabsList className="flex w-full overflow-x-auto">
           <TabsTrigger value="dispatch">Live Dispatch</TabsTrigger><TabsTrigger value="parchi">Parchi Builder ({state.parchis.filter((p) => p.status === "NEW").length})</TabsTrigger>
           <TabsTrigger value="catalog">Catalog & Markup</TabsTrigger><TabsTrigger value="delivery">Store Locations & Delivery</TabsTrigger><TabsTrigger value="settle">Raat 10 Baje Hisaab</TabsTrigger><TabsTrigger value="city">City Controls</TabsTrigger>
+          <TabsTrigger value="support">Support Chat</TabsTrigger>
         </TabsList>
         <TabsContent value="dispatch"><Kanban /></TabsContent>
         <TabsContent value="parchi"><ParchiBuilder /></TabsContent>
@@ -56,6 +58,7 @@ function AdminPage() {
         <TabsContent value="delivery"><DeliveryControls /></TabsContent>
         <TabsContent value="settle"><Settlement /></TabsContent>
         <TabsContent value="city"><City /></TabsContent>
+        <TabsContent value="support"><AdminSupportInbox /></TabsContent>
       </Tabs>
     </Shell>
   );

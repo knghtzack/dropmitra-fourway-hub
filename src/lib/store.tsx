@@ -26,6 +26,8 @@ export interface Order {
 }
 export interface Parchi { id: string; customerName: string; phone: string; zoneId: string; image: string; status: "NEW" | "BILLED"; createdAt: number; note?: string }
 export interface Settlement { id: string; kind: "partner_payout" | "rider_cash_handover"; entity: string; amount: number; at: number }
+export interface SupportMessage { id: string; sender: "customer" | "admin"; text: string; at: number }
+export interface SupportThread { id: string; topic: string; name: string; messages: SupportMessage[] }
 
 export interface Profile { name: string; phone: string; zoneId: string; landmark: string }
 export interface DMState {
@@ -34,6 +36,7 @@ export interface DMState {
   broadcasts: { text: string; at: number }[]; nextNumber: number;
   profile: Profile;
   petrolPricePerLitre: number | null;
+  supportThreads: SupportThread[];
 }
 
 const p = (id: string, shopId: string, category: string, name: string, tags: string, base: number, app: number, mrp: number, veg = true, bestseller = false, rating = 4.2, ratingCount = 48): Product =>
@@ -73,6 +76,7 @@ export const seed = (): DMState => ({
   rainSurge: false, riderOnDuty: true, codLimit: 3000, nextNumber: 1001,
   profile: { name: "", phone: "", zoneId: "z1", landmark: "" },
   petrolPricePerLitre: null,
+  supportThreads: [],
 });
 
 const KEY = "dropmitra-demo-v2";

@@ -45,8 +45,8 @@ function TermsPage() {
     {
       h: tr("पहुँचाना और वापसी", "Delivery and refunds"),
       p: tr(
-        "पहुँचाने का समय एक अनुमान है, पक्का वचन नहीं। सामान मिलतों हों खोलकर जाँच लीजिए। टूटा, गलत या खराब सामान मिलन पर 30 मिनट कों भीतर शिकायत दीजिए; दुकान पैसे वापस करेगी या सामान बदलेगी। पता गलत होन पर सामान वापस लेन पडऺ सकता है, उस स्थित मों पहुँचाने का शुलक वापस नहीं मिलता।",
-        "The delivery time is an estimate, not a promise. Open and check the items as soon as they arrive. Report broken, wrong or spoiled items within 30 minutes; the shop will refund or replace them. If the address is wrong the order may be taken back, and in that case the delivery fee is not refunded.",
+        "पहुँचाने का समय एक अनुमान है। ग्राहक केवल पहले 60 सेकंड में और दुकान के स्वीकार करने से पहले ऑर्डर रद्द कर सकता है। खाना बनना शुरू होने पर सामान्य रद्दीकरण और धनवापसी उपलब्ध नहीं है। सामान उपलब्ध न होने पर संचालक आपकी सहमति से सामान बदलने या धनवापसी की व्यवस्था करेंगे। अभी सभी भुगतान और धनवापसी नमूना हैं।",
+        "Delivery time is an estimate. Customer cancellation is available only within the first 60 seconds and before shop acceptance. Once cooking begins, ordinary cancellation and refunds are unavailable. If an item is unavailable, Admin will arrange an agreed replacement or refund. Payments and refunds are currently simulations.",
       ),
     },
     {
@@ -80,8 +80,8 @@ function TermsPage() {
     {
       h: tr("संपरक", "Contact"),
       p: tr(
-        "कसी भी शिकायत या सहायतों केलिए हमारी सहायता कोंद्र पर संपरक करिए। हम आपकी शिकायत 48 घंटों कों भीतर सुनन की कोशिश करतों हैं।",
-        "For any complaint or help, contact our help desk. We try to hear every complaint within 48 hours.",
+        "शिकायत या सहायता के लिए संपर्क पृष्ठ से सहायता बातचीत खोलें और संदेश भेजें।",
+        "For complaints or assistance, open support chat from the contact page and send a message.",
       ),
     },
   ];
