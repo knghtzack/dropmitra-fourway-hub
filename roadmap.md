@@ -21,6 +21,7 @@
 - [x] Confirm preservation of existing accounts rather than starting fresh.
 - [x] Record destination URL and public key; verify the destination accepts the key without switching the running app.
 - [x] Prepare private customer profile storage in the destination database and verify owner-only policies.
+- [x] Explain how to download the account-preserving database export and upload it for migration.
 - [ ] Transfer and verify existing accounts and profiles before switching the app — waiting for the exported account backup; destination has zero accounts.
 - [ ] Verify destination phone/password signup settings — email confirmation is currently enabled, but mapped phone addresses cannot receive confirmation emails; do not change this without explicit approval.
 - [x] Move shops, products, orders, parchi, settlements and support chat into the owner's database, with the browser copy kept as an instant cache.
