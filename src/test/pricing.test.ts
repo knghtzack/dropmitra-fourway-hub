@@ -17,7 +17,7 @@ describe("pricing", () => {
     expect([q.deliveryFee, q.riderPayout]).toEqual([40, 38]);
   });
   it("combined order: ₹35 fee, rider ₹25+₹10", () => {
-    const q = quote([food(200, 170), groc(300, 260)], z1, false)!;
+    const q = quote([food(150, 125), groc(150, 130)], z1, false)!;
     expect([q.type, q.deliveryFee, q.riderPayout]).toEqual(["combined", 35, 35]);
   });
   it("rain surge adds ₹15", () => expect(quote([food(150, 125)], z1, true)!.deliveryFee).toBe(40));
@@ -27,4 +27,14 @@ describe("pricing", () => {
     expect(codToCollect(q, "SPLIT_UPI_COD")).toBe(q.grandTotal - 200);
   });
   it("rider bonus tiers", () => expect([7, 8, 12, 15].map(riderDailyBonus)).toEqual([0, 20, 40, 60]));
+});
+
+import { quote as q2, nextReward, FREE_HANDLING_AT, FREE_DELIVERY_AT } from "@/lib/pricing";
+describe("cart value fee discounts", () => {
+  const zone = { id: "z1", name: "Z1", deliveryFee: 25, riderPayout: 25 } as never;
+  const line = (n: number) => [{ shopType: "grocery" as const, qty: 1, appPrice: n, basePrice: n }];
+  it("charges handling and delivery below ₹299", () => { const r = q2(line(250), zone, false)!; expect(r.fee).toBe(10); expect(r.deliveryFee).toBe(25); });
+  it("waives handling from ₹299", () => { const r = q2(line(FREE_HANDLING_AT), zone, false)!; expect(r.fee).toBe(0); expect(r.deliveryFee).toBe(25); expect(r.discount).toBe(10); });
+  it("waives delivery from ₹499 but keeps rain surge", () => { const r = q2(line(FREE_DELIVERY_AT), zone, true)!; expect(r.fee).toBe(0); expect(r.deliveryFee).toBe(15); });
+  it("next reward", () => { expect(nextReward(200)).toEqual({ kind: "handling", at: 299, remaining: 99 }); expect(nextReward(300)?.kind).toBe("delivery"); expect(nextReward(600)).toBeNull(); });
 });

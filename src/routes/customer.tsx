@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
-import { Camera, User, LogOut, Clock, CheckCircle2, Minus, Plus, Search, ShoppingCart, Trash2, Store, LocateFixed, Loader2, ArrowLeft, Phone, ChevronRight, FileText, ShieldCheck, Headset, Pencil, MapPin, Package, Save, ChevronDown } from "lucide-react";
+import { Camera, User, LogOut, Clock, CheckCircle2, Minus, Plus, Search, ShoppingCart, Trash2, Store, LocateFixed, Loader2, ArrowLeft, Phone, ChevronRight, FileText, ShieldCheck, Headset, Pencil, MapPin, Package, Save, ChevronDown, Gift, Truck, Flame } from "lucide-react";
 import { Logo, Shell } from "@/components/dm/Shell";
 import { BottomMenu, type BottomTab } from "@/components/dm/BottomMenu";
 import { CustomerFooter } from "@/components/dm/CustomerFooter";
@@ -13,7 +13,7 @@ import { lookupPincode, fullAddress, type PostOffice } from "@/lib/pincode";
 import { VoiceRecorder } from "@/components/dm/VoiceRecorder";
 import { PhoneInput } from "@/components/dm/PhoneInput";
 import { useDM, type CartLine, type Order } from "@/lib/store";
-import { allowedPayments, codToCollect, GROCERY_MOV, quote, rupee, type PaymentMode } from "@/lib/pricing";
+import { allowedPayments, codToCollect, GROCERY_MOV, quote, rupee, type PaymentMode, nextReward, FREE_HANDLING_AT, FREE_DELIVERY_AT } from "@/lib/pricing";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -346,6 +346,11 @@ function Checkout({ open, onOpenChange, cart, setQty, zoneId, here, onPlaced }: 
     const p = state.products.find((x) => x.id === c.productId); const sh = p && state.shops.find((s) => s.id === p.shopId);
     return p && sh ? [{ p, sh, shopType: sh.type, qty: c.qty, basePrice: p.basePrice, appPrice: p.appPrice }] : [];
   }), [cart, state.products, state.shops]);
+  const recs = useMemo(() => {
+    const inCart = new Set(cart.map((c) => c.productId)); const shopIds = new Set(lines.map((l) => l.sh.id));
+    return state.products.filter((p) => p.inStock && !inCart.has(p.id) && shopIds.has(p.shopId))
+      .sort((a, b) => Number(Boolean(b.bestseller)) - Number(Boolean(a.bestseller)) || b.ratingCount - a.ratingCount).slice(0, 6);
+  }, [cart, lines, state.products]);
   const pickups = state.shops.filter((sh) => lines.some((l) => l.sh.id === sh.id));
   const distanceConfigured = Boolean(state.petrolPricePerLitre && pickups.length && pickups.every((sh) => validCoordinate(sh.location)));
   const routeKey = deliveryRouteKey(pickups, pin);
@@ -417,6 +422,30 @@ function Checkout({ open, onOpenChange, cart, setQty, zoneId, here, onPlaced }: 
               </ul>
             </section>
           ))}
+          {(() => { const r = nextReward(qt.itemsTotal); return (
+            <div className="rounded-xl border border-primary/30 bg-primary/5 p-3 text-sm">
+              {r ? <p className="flex items-center gap-2 font-semibold">{r.kind === "handling" ? <Gift className="size-4 shrink-0 text-primary" /> : <Truck className="size-4 shrink-0 text-primary" />}
+                {r.kind === "handling" ? tr(`₹${r.remaining} का और जोड़ें और पैकिंग शुल्क मुफ़्त पाएँ`, `Add ₹${r.remaining} more for free packaging / handling`) : tr(`₹${r.remaining} का और जोड़ें और पहुँचाई मुफ़्त पाएँ`, `Add ₹${r.remaining} more for free delivery`)}</p>
+                : <p className="flex items-center gap-2 font-semibold text-success"><Truck className="size-4 shrink-0" />{tr("बधाई! पैकिंग और पहुँचाई दोनों मुफ़्त", "Congrats! Free packaging and free delivery unlocked")}</p>}
+              <div className="mt-2 h-2 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-primary transition-all" style={{ width: `${Math.min(100, (qt.itemsTotal / FREE_DELIVERY_AT) * 100)}%` }} /></div>
+              <div className="mt-1 flex justify-between text-[11px] text-muted-foreground"><span>{tr(`₹${FREE_HANDLING_AT}: मुफ़्त पैकिंग`, `₹${FREE_HANDLING_AT}: free handling`)}</span><span>{tr(`₹${FREE_DELIVERY_AT}: मुफ़्त पहुँचाई`, `₹${FREE_DELIVERY_AT}: free delivery`)}</span></div>
+            </div>); })()}
+          {recs.length > 0 && (
+            <section className="min-w-0">
+              <p className="mb-2 flex items-center gap-1.5 text-sm font-bold"><Flame className="size-4 text-accent" />{tr("साथ में लोग यह भी लेते हैं", "People also add these")}</p>
+              <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
+                {recs.map((p) => (
+                  <div key={p.id} className="w-32 shrink-0 rounded-xl border bg-card p-2">
+                    {productImages[p.id] ? <img src={productImages[p.id]} alt={tx(p.name)} width={112} height={72} className="h-18 w-full rounded-lg bg-muted object-cover" /> : <div className="h-18 rounded-lg bg-muted" />}
+                    {p.bestseller && <span className="mt-1 inline-block rounded bg-accent/15 px-1.5 text-[10px] font-bold text-accent">{tr("सबसे ज़्यादा बिकने वाला", "Bestseller")}</span>}
+                    <p className="mt-1 line-clamp-2 text-xs font-semibold">{tx(p.name)}</p>
+                    <p className="text-[10px] text-muted-foreground">★ {p.rating} · {tr(`${p.ratingCount} लोगों ने लिया`, `${p.ratingCount} ordered`)}</p>
+                    <div className="mt-1 flex items-center justify-between gap-1"><b className="text-sm">{rupee(p.appPrice)}</b>
+                      <button type="button" className="rounded-md border border-primary px-2 py-0.5 text-xs font-bold text-primary" onClick={() => setQty(p.id, 1)}>{tr("जोड़ें", "Add")}</button></div>
+                  </div>))}
+              </div>
+            </section>
+          )}
           {groceryTotal > 0 && groceryTotal < GROCERY_MOV && (
             <div className="rounded-xl border bg-secondary p-3 text-sm">
               <p>{tr(`राशन ₹${GROCERY_MOV - groceryTotal} का और जोड़ें — कम से कम ऑर्डर ₹${GROCERY_MOV}`, `Add ₹${GROCERY_MOV - groceryTotal} more grocery — minimum order ₹${GROCERY_MOV}`)}</p>
@@ -426,10 +455,11 @@ function Checkout({ open, onOpenChange, cart, setQty, zoneId, here, onPlaced }: 
           <section className="space-y-1 rounded-xl border bg-card p-3 text-sm">
             <p className="mb-1 font-bold">{tr("बिल का ब्योरा", "Bill details")}</p>
             <Row k={tr("सामान", "Items")} v={qt.itemsTotal} />
-            <Row k={qt.fee === 15 ? tr("मंच शुल्क", "Platform fee") : tr("पैकिंग / संभाल", "Packaging / Handling")} v={qt.fee} />
-            <Row k={`${tr("पहुँचाई", "Delivery")} (${distance ? `${distance.distanceKm.toFixed(2)} ${tr("कि.मी.", "km")}` : tr("अनुमान", "estimate")}${state.rainSurge ? tr(", बारिश", ", rain") : ""})`} v={qt.deliveryFee} />
+            <Row k={qt.feeBeforeDiscount === 15 ? tr("मंच शुल्क", "Platform fee") : tr("पैकिंग / संभाल", "Packaging / Handling")} v={qt.fee} was={qt.feeBeforeDiscount} />
+            <Row k={`${tr("पहुँचाई", "Delivery")} (${distance ? `${distance.distanceKm.toFixed(2)} ${tr("कि.मी.", "km")}` : tr("अनुमान", "estimate")}${state.rainSurge ? tr(", बारिश", ", rain") : ""})`} v={qt.deliveryFee} was={qt.deliveryFeeBeforeDiscount} />
             <hr className="my-2" />
             <div className="flex justify-between font-display text-xl font-bold"><span>{tr("कुल", "Total")}</span><span>{rupee(qt.grandTotal)}</span></div>
+            {qt.discount > 0 && <p className="rounded-lg bg-success-soft px-2 py-1 text-xs font-semibold text-success">{tr(`बड़े ऑर्डर पर शुल्क में ${rupee(qt.discount)} की छूट`, `${rupee(qt.discount)} off fees on your bigger order`)}</p>}
             {savings > 0 && <p className="rounded-lg bg-success-soft px-2 py-1 text-xs font-semibold text-success">{tr(`इस ऑर्डर पर आपकी ${rupee(savings)} की बचत`, `You save ${rupee(savings)} on this order`)}</p>}
           </section>
           {qt.groceryBelowMov && <p className="rounded-lg bg-destructive-soft p-2 text-sm">{tr(`राशन का कम से कम ऑर्डर ₹${GROCERY_MOV} है। थोड़ा और जोड़िए।`, `Minimum grocery order is ₹${GROCERY_MOV}. Please add a little more.`)}</p>}
@@ -498,7 +528,7 @@ function Checkout({ open, onOpenChange, cart, setQty, zoneId, here, onPlaced }: 
     </Sheet>
   );
 }
-const Row = ({ k, v }: { k: string; v: number }) => <div className="flex justify-between text-muted-foreground"><span>{k}</span><span>{rupee(v)}</span></div>;
+const Row = ({ k, v, was }: { k: string; v: number; was?: number }) => { const { t: tr } = useLang(); return <div className="flex justify-between gap-2 text-muted-foreground"><span className="min-w-0">{k}</span><span className="shrink-0">{was !== undefined && was > v && <s className="mr-1.5 text-xs">{rupee(was)}</s>}{v === 0 && was ? <b className="text-success">{tr("मुफ़्त", "FREE")}</b> : rupee(v)}</span></div>; };
 
 function Rating({ r, n, label }: { r: number; n: number; label?: string }) {
   const { t: tr } = useLang(); const tx = useTx();
