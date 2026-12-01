@@ -323,6 +323,8 @@ function Checkout({ open, onOpenChange, cart, setQty, zoneId, here, onPlaced }: 
   const [pin, setPin] = useState<Pin>();
   useEffect(() => { if (here) setPin(here); }, [here]);
   const [pay, setPay] = useState<PaymentMode>("UPI_PREPAID");
+  const [step, setStep] = useState<1 | 2>(1);
+  useEffect(() => { if (open) setStep(1); }, [open]);
   const zone = state.zones.find((z) => z.id === zoneId)!;
   const lines = useMemo(() => cart.flatMap((c) => {
     const p = state.products.find((x) => x.id === c.productId); const sh = p && state.shops.find((s) => s.id === p.shopId);
@@ -345,10 +347,21 @@ function Checkout({ open, onOpenChange, cart, setQty, zoneId, here, onPlaced }: 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent className="flex w-full flex-col gap-0 overflow-hidden p-0 sm:max-w-md">
-        <SheetHeader className="shrink-0 border-b px-4 pt-3 pb-5">
-          <SheetTitle className="font-display text-2xl">{tr("आपका थैला", "Your Cart")}</SheetTitle>
+        <SheetHeader className="shrink-0 border-b px-4 pt-3 pb-4">
+          <div className="flex items-center gap-2 pr-8">
+            {step === 2 && (
+              <button type="button" onClick={() => setStep(1)} aria-label={tr("वापस", "Back")} className="grid size-8 shrink-0 place-items-center rounded-lg border text-primary"><ArrowLeft className="size-4" /></button>
+            )}
+            <SheetTitle className="min-w-0 truncate font-display text-2xl">{tr("आपका थैला", "Your Cart")}</SheetTitle>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="shrink-0 rounded-full bg-secondary px-2 py-0.5 text-xs font-bold text-secondary-foreground">{step === 1 ? tr("पड़ाव 1/2 · सामान", "Step 1 of 2 · Items") : tr("पड़ाव 2/2 · पता", "Step 2 of 2 · Delivery")}</span>
+            <div className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-muted"><div className={cn("h-full rounded-full bg-primary transition-all", step === 1 ? "w-1/2" : "w-full")} /></div>
+          </div>
         </SheetHeader>
         <div className="min-h-0 flex-1 space-y-4 overflow-x-hidden overflow-y-auto px-4 pt-3 pb-4">
+          {step === 1 && (
+            <>
           {shopGroups.map(({ sh, items }) => (
             <section key={sh.id} className="rounded-xl border bg-card">
               <div className="flex items-center gap-2 border-b px-3 py-2 text-sm font-bold"><Store className="size-4 text-primary" /><span className="min-w-0 truncate">{tx(sh.name)}</span><span className="ml-auto shrink-0 text-xs font-normal text-muted-foreground">{sh.type === "food" ? tr("खाना", "Food") : tr("राशन", "Grocery")}</span></div>
@@ -386,6 +399,10 @@ function Checkout({ open, onOpenChange, cart, setQty, zoneId, here, onPlaced }: 
             {savings > 0 && <p className="rounded-lg bg-success-soft px-2 py-1 text-xs font-semibold text-success">{tr(`इस ऑर्डर पर आपकी ${rupee(savings)} की बचत`, `You save ${rupee(savings)} on this order`)}</p>}
           </section>
           {qt.groceryBelowMov && <p className="rounded-lg bg-destructive-soft p-2 text-sm">{tr(`राशन का कम से कम ऑर्डर ₹${GROCERY_MOV} है। थोड़ा और जोड़िए।`, `Minimum grocery order is ₹${GROCERY_MOV}. Please add a little more.`)}</p>}
+            </>
+          )}
+          {step === 2 && (
+            <>
           <div className="grid min-w-0 grid-cols-1 gap-2 [&>*]:min-w-0">
             <Label htmlFor="nm">{tr("नाम", "Name")}</Label><Input id="nm" value={name} onChange={(e) => setName(e.target.value)} />
             <Label htmlFor="ph">{tr("मोबाइल नंबर", "Mobile number")}</Label><PhoneInput id="ph" autoComplete="tel" value={phone} onChange={setPhone} />
@@ -409,12 +426,26 @@ function Checkout({ open, onOpenChange, cart, setQty, zoneId, here, onPlaced }: 
             })}
           </div>
           <p className="flex items-center gap-1 text-xs text-muted-foreground"><CheckCircle2 className="size-3" /> {tr("नमूना: अभी यूपीआई से असली पैसा नहीं कटता।", "Demo: no real UPI payment is taken.")}</p>
+            </>
+          )}
         </div>
         <div className="shrink-0 border-t bg-background px-4 pt-3 shadow-[0_-6px_16px_rgba(0,0,0,0.08)]" style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))" }}>
+          {step === 1 ? (
+            <>
+              <Button className="h-auto min-h-12 w-full whitespace-normal py-2 text-base leading-tight sm:text-lg" disabled={qt.groceryBelowMov} onClick={() => setStep(2)}>
+                {tr("आगे बड़ाएं", "Continue")} · {rupee(qt.grandTotal)} <ChevronRight className="size-5" />
+              </Button>
+              {qt.groceryBelowMov && <p className="mt-1 text-center text-xs text-muted-foreground">{tr("राशन का कम से कम ऑर्डर पूरा करें", "Complete the minimum grocery order")}</p>}
+            </>
+          ) : (
+            <>
           <Button className="h-auto min-h-12 w-full whitespace-normal py-2 text-base leading-tight sm:text-lg" disabled={!valid} onClick={place}>
+
             {mode === "GROCERY_COD" ? tr("ऑर्डर करें", "Place order") : lang === "en" ? <>Pay {rupee(qt.grandTotal - codToCollect(qt, mode))} with PhonePe / GPay / Paytm</> : <>फ़ोनपे / जीपे / पेटीएम से {rupee(qt.grandTotal - codToCollect(qt, mode))} भरें</>}
           </Button>
           {!valid && <p className="mt-1 text-center text-xs text-muted-foreground">{qt.groceryBelowMov ? tr("राशन का कम से कम ऑर्डर पूरा करें", "Complete the minimum grocery order") : tr("नाम, मोबाइल और घर की पहचान भरें", "Fill in name, mobile and landmark")}</p>}
+            </>
+          )}
         </div>
       </SheetContent>
     </Sheet>
