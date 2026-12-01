@@ -31,6 +31,7 @@ use the editor.
 
 ## DropMitra
 - Migration destination configuration is inert until account restoration and destination schema are verified; do not switch generated clients to an unprepared backend because it breaks existing sign-in.
+- Destination customer profiles mirror the existing account fields and use owner-only authenticated policies; profile preparation alone never activates destination auth, preserving current logins until restoration is verified.
 - Customer footer links to public policy, help and enquiry routes, never operational partner/rider/admin screens; support content shares a bilingual layout and does not claim to submit requests without a connected contact channel.
 - Support chat uses the existing browser-local demo store with a customer thread ID in localStorage and a separate Admin inbox; it is not a private, cross-device production support service.
 - Each role (/customer, /partner, /rider, /admin) is a separate screen with no links between them; / redirects to /customer. They live in one codebase sharing `src/lib/store.tsx`; the durable copy of shops, products, orders and support chat is the owner's own database (`src/lib/db.ts` + `src/lib/persist.ts`), with the browser copy kept as an instant cache.
