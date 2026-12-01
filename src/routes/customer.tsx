@@ -117,7 +117,7 @@ function CustomerPage() {
         <Button variant="outline" className="h-8 w-10 px-0 sm:h-9 sm:w-auto sm:px-4" onClick={() => setProfileOpen(true)} aria-label={tr("खाता", "Profile")}>
           <User className="size-4 sm:size-5" /> <span className="hidden max-w-24 truncate sm:inline">{state.profile.name || tr("खाता", "Account")}</span>
         </Button>
-        <Button variant="outline" className="relative h-8 w-10 px-0 sm:h-9 sm:w-auto sm:px-4" onClick={() => count > 0 && setOpen(true)} aria-label={tr("थैला", "Cart")}>
+        <Button variant="outline" className="relative h-8 w-10 px-0 sm:h-9 sm:w-auto sm:px-4" onClick={() => setOpen(true)} aria-label={tr("थैला", "Cart")}>
           <ShoppingCart className="size-4 sm:size-5" />
           {count > 0 && <span className="absolute -right-2 -top-2 grid size-5 place-items-center rounded-full bg-primary text-xs font-bold text-primary-foreground">{count}</span>}
         </Button>
@@ -239,7 +239,7 @@ function CustomerPage() {
         onView={setView}
         cartCount={count}
         activeOrders={tracked.length}
-        onCart={() => (count > 0 ? setOpen(true) : toast.info(tr("थैला ख़ाली है — पहले कुछ जोड़िए।", "Your cart is empty — add something first.")))}
+        onCart={() => setOpen(true)}
         onAccount={() => setProfileOpen(true)}
       />
       <ProfileSheet open={profileOpen} onOpenChange={setProfileOpen} />
@@ -352,7 +352,19 @@ function Checkout({ open, onOpenChange, cart, setQty, zoneId, here, onPlaced }: 
   const route = useDeliveryRoute(routeKey, open && distanceConfigured);
   const distance = distanceConfigured && route.km !== undefined && state.petrolPricePerLitre ? { distanceKm: route.km, petrolPricePerLitre: state.petrolPricePerLitre } : undefined;
   const qt = zone && quote(lines, zone, state.rainSurge, distance);
-  useEffect(() => { if (open && cart.length === 0) onOpenChange(false); }, [open, cart.length, onOpenChange]);
+  if (cart.length === 0) return (
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <SheetContent className="flex w-full flex-col p-0 sm:max-w-md">
+        <SheetHeader className="border-b px-4 py-4"><SheetTitle className="font-display text-xl">{tr("आपका थैला", "Your cart")}</SheetTitle></SheetHeader>
+        <div className="grid flex-1 place-items-center px-6 text-center">
+          <div><ShoppingCart className="mx-auto mb-3 size-12 text-muted-foreground" />
+            <p className="font-display text-lg font-bold">{tr("आपका थैला ख़ाली है", "Your cart is empty")}</p>
+            <p className="mt-1 text-sm text-muted-foreground">{tr("खाना या राशन जोड़िए, वह यहाँ दिखेगा।", "Add food or groceries and they will show here.")}</p>
+            <Button className="mt-5" onClick={() => onOpenChange(false)}>{tr("ख़रीदारी शुरू करें", "Start shopping")}</Button></div>
+        </div>
+      </SheetContent>
+    </Sheet>
+  );
   if (!qt) return null;
   const shopGroups = [...new Map(lines.map((l) => [l.sh.id, l.sh])).values()].map((sh) => ({ sh, items: lines.filter((l) => l.sh.id === sh.id) }));
   const groceryTotal = lines.filter((l) => l.shopType === "grocery").reduce((a, l) => a + l.qty * l.appPrice, 0);
