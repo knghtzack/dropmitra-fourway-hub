@@ -407,7 +407,7 @@ function Checkout({ open, onOpenChange, cart, setQty, zoneId, here, onPlaced }: 
             <p className="mb-1 font-bold">{tr("बिल का ब्योरा", "Bill details")}</p>
             <Row k={tr("सामान", "Items")} v={qt.itemsTotal} />
             <Row k={qt.fee === 15 ? tr("मंच शुल्क", "Platform fee") : tr("पैकिंग / संभाल", "Packaging / Handling")} v={qt.fee} />
-            <Row k={`${tr("पहुँचाई", "Delivery")} (${distance ? `${distance.distanceKm.toFixed(2)} ${tr("कि.मी.", "km")}` : tx(zone.name)}${state.rainSurge ? tr(", बारिश", ", rain") : ""})`} v={qt.deliveryFee} />
+            <Row k={`${tr("पहुँचाई", "Delivery")} (${distance ? `${distance.distanceKm.toFixed(2)} ${tr("कि.मी.", "km")}` : tr("अनुमान", "estimate")}${state.rainSurge ? tr(", बारिश", ", rain") : ""})`} v={qt.deliveryFee} />
             <hr className="my-2" />
             <div className="flex justify-between font-display text-xl font-bold"><span>{tr("कुल", "Total")}</span><span>{rupee(qt.grandTotal)}</span></div>
             {savings > 0 && <p className="rounded-lg bg-success-soft px-2 py-1 text-xs font-semibold text-success">{tr(`इस ऑर्डर पर आपकी ${rupee(savings)} की बचत`, `You save ${rupee(savings)} on this order`)}</p>}
@@ -643,15 +643,13 @@ function ProfileSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (o:
             </div>
             {!editing ? <div className="flex items-start gap-3">
               <MapPin className="mt-1 size-5 shrink-0 text-accent" />
-              <div className="min-w-0"><p className="text-xs text-muted-foreground">{tr("पहुँचाने का पता", "Delivery address")}</p><p className="mt-1 font-semibold">{tx(state.zones.find((z) => z.id === pr.zoneId)?.name ?? "")}</p><p className="mt-0.5 break-words text-sm text-muted-foreground">{pr.landmark || tr("घर की पहचान नहीं जोड़ी गई", "No home landmark added")}</p></div>
+              <div className="min-w-0"><p className="text-xs text-muted-foreground">{tr("पहुँचाने का पता", "Delivery address")}</p><p className="mt-1 break-words font-semibold">{pr.landmark || tr("नक्शे पर घर नहीं चुना गया", "Home not set on map")}</p></div>
             </div> : <div className="grid gap-4">
             <div className="grid gap-1.5"><Label htmlFor="pf-nm">{tr("नाम", "Name")}</Label><Input className="h-11 rounded-lg bg-card" id="pf-nm" value={f.name} onChange={(e) => set("name", e.target.value)} /></div>
             <div className="grid gap-1.5"><Label htmlFor="pf-ph">{tr("मोबाइल नंबर", "Mobile number")}</Label><PhoneInput id="pf-ph" value={f.phone} disabled /></div>
-            <div className="grid gap-1.5"><Label htmlFor="pf-zn">{tr("मेरा मोहल्ला", "My area")}</Label>
-            <select id="pf-zn" value={f.zoneId} onChange={(e) => set("zoneId", e.target.value)} className="h-11 w-full min-w-0 rounded-lg border bg-card px-3 text-sm">
-              {state.zones.map((z) => <option key={z.id} value={z.id}>{tx(z.name)}</option>)}
-            </select></div>
-            <div className="grid gap-1.5"><Label htmlFor="pf-lm">{tr("घर की पहचान", "Home landmark")}</Label><Input className="h-11 rounded-lg bg-card" id="pf-lm" placeholder={tr("हनुमान मंदिर के पीछे, नीला फाटक", "Behind Hanuman Temple, blue gate")} value={f.landmark} onChange={(e) => set("landmark", e.target.value)} /></div>
+            <div className="grid gap-1.5"><Label>{tr("नक्शे पर घर चुनिए", "Pick your home on the map")}</Label>
+            <MapPicker value={undefined} onChange={(p) => { if (p.address) set("landmark", p.address); }} /></div>
+            <div className="grid gap-1.5"><Label htmlFor="pf-lm">{tr("पूरा पता / पहचान", "Full address / landmark")}</Label><Input className="h-11 rounded-lg bg-card" id="pf-lm" placeholder={tr("हनुमान मंदिर के पीछे, नीला फाटक", "Behind Hanuman Temple, blue gate")} value={f.landmark} onChange={(e) => set("landmark", e.target.value)} /></div>
             <Button className="h-11 rounded-lg" disabled={!valid || busy} onClick={async () => {
               if (!uid) return; setBusy(true); const { error } = await saveProfile(uid, f); setBusy(false);
               if (error) { toast.error(tr("सहेज नहीं पाए, फिर कोशिश कीजिए।", "Couldn't save, please try again.")); return; }
