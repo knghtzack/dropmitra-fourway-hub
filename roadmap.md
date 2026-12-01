@@ -17,6 +17,7 @@
 
 # User-managed database migration
 - [ ] Replace the exposed destination service-role credential — user must invalidate it in their own project's key settings; never use the pasted credential.
+- [ ] Finish the Supabase MCP connection — user must approve the OAuth card; tools load from the next turn and replace pasted keys.
 - [x] Confirm preservation of existing accounts rather than starting fresh.
 - [x] Record destination URL and public key; verify the destination accepts the key without switching the running app.
 - [ ] Transfer and verify existing accounts and profiles before switching the app — waiting for the current database export; destination profiles are not yet available.
