@@ -24,6 +24,8 @@ import { isFullPhone } from "@/lib/phone";
 import { SUPPORT_PHONE } from "@/lib/brand";
 import { useLang, useTx } from "@/lib/i18n";
 import { Languages } from "lucide-react";
+import { deliveryRouteKey, useDeliveryRoute, validCoordinate } from "@/lib/delivery";
+import { DELIVERY_MILEAGE_KMPL } from "@/lib/pricing";
 
 export const Route = createFileRoute("/customer")({
   head: () => ({
@@ -330,7 +332,12 @@ function Checkout({ open, onOpenChange, cart, setQty, zoneId, here, onPlaced }: 
     const p = state.products.find((x) => x.id === c.productId); const sh = p && state.shops.find((s) => s.id === p.shopId);
     return p && sh ? [{ p, sh, shopType: sh.type, qty: c.qty, basePrice: p.basePrice, appPrice: p.appPrice }] : [];
   }), [cart, state.products, state.shops]);
-  const qt = quote(lines, zone, state.rainSurge);
+  const pickups = state.shops.filter((sh) => lines.some((l) => l.sh.id === sh.id));
+  const distanceConfigured = Boolean(state.petrolPricePerLitre && pickups.length && pickups.every((sh) => validCoordinate(sh.location)));
+  const routeKey = deliveryRouteKey(pickups, pin);
+  const route = useDeliveryRoute(routeKey, open && distanceConfigured);
+  const distance = distanceConfigured && route.km !== undefined && state.petrolPricePerLitre ? { distanceKm: route.km, petrolPricePerLitre: state.petrolPricePerLitre } : undefined;
+  const qt = zone && quote(lines, zone, state.rainSurge, distance);
   useEffect(() => { if (open && cart.length === 0) onOpenChange(false); }, [open, cart.length, onOpenChange]);
   if (!qt) return null;
   const shopGroups = [...new Map(lines.map((l) => [l.sh.id, l.sh])).values()].map((sh) => ({ sh, items: lines.filter((l) => l.sh.id === sh.id) }));
@@ -338,9 +345,10 @@ function Checkout({ open, onOpenChange, cart, setQty, zoneId, here, onPlaced }: 
   const savings = lines.reduce((a, l) => a + l.qty * Math.max(0, l.p.mrp - l.appPrice), 0);
   const allowed = allowedPayments(qt.type);
   const mode = allowed.includes(pay) ? pay : allowed[0]!;
-  const valid = name.trim() && isFullPhone(phone) && landmark.trim() && !qt.groceryBelowMov;
+  const valid = name.trim() && isFullPhone(phone) && landmark.trim() && !qt.groceryBelowMov && (!distanceConfigured || Boolean(distance));
   const place = () => {
-    const n = actions.placeOrder({ cart, zoneId, customerName: name, phone, landmark, payment: mode, ...(pin ? { pin } : {}), ...(voice ? { voiceNote: voice } : {}), ...(note ? { customNote: note } : {}) });
+    const n = actions.placeOrder({ cart, zoneId, customerName: name, phone, landmark, payment: mode, ...(pin ? { pin } : {}), ...(voice ? { voiceNote: voice } : {}), ...(note ? { customNote: note } : {}), ...(distance && routeKey ? { deliveryRoute: { key: routeKey, distanceKm: distance.distanceKm } } : {}) });
+    if (!n) { toast.error(tr("ऑर्डर नहीं हो पाया। पता और पहुँचाने का शुल्क फिर जाँचें।", "Order not placed. Check the address and delivery quote again.")); return; }
     toast.success(mode === "UPI_PREPAID" ? tr("यूपीआई भुगतान सफल! ऑर्डर दुकान को भेज दिया।", "UPI payment successful! Order sent to the shop.") : tr("ऑर्डर हो गया! दुकान को भेज दिया।", "Order placed! Sent to the shop."));
     if (n) onPlaced(n);
   };
@@ -393,7 +401,7 @@ function Checkout({ open, onOpenChange, cart, setQty, zoneId, here, onPlaced }: 
             <p className="mb-1 font-bold">{tr("बिल का ब्योरा", "Bill details")}</p>
             <Row k={tr("सामान", "Items")} v={qt.itemsTotal} />
             <Row k={qt.fee === 15 ? tr("मंच शुल्क", "Platform fee") : tr("पैकिंग / संभाल", "Packaging / Handling")} v={qt.fee} />
-            <Row k={`${tr("पहुँचाई", "Delivery")} (${tx(zone.name)}${qt.type === "combined" ? tr(", दो दुकानें", ", combined 2-stop") : ""}${state.rainSurge ? tr(", बारिश", ", rain") : ""})`} v={qt.deliveryFee} />
+            <Row k={`${tr("पहुँचाई", "Delivery")} (${distance ? `${distance.distanceKm.toFixed(2)} ${tr("कि.मी.", "km")}` : tx(zone.name)}${state.rainSurge ? tr(", बारिश", ", rain") : ""})`} v={qt.deliveryFee} />
             <hr className="my-2" />
             <div className="flex justify-between font-display text-xl font-bold"><span>{tr("कुल", "Total")}</span><span>{rupee(qt.grandTotal)}</span></div>
             {savings > 0 && <p className="rounded-lg bg-success-soft px-2 py-1 text-xs font-semibold text-success">{tr(`इस ऑर्डर पर आपकी ${rupee(savings)} की बचत`, `You save ${rupee(savings)} on this order`)}</p>}
@@ -428,6 +436,14 @@ function Checkout({ open, onOpenChange, cart, setQty, zoneId, here, onPlaced }: 
           <p className="flex items-center gap-1 text-xs text-muted-foreground"><CheckCircle2 className="size-3" /> {tr("नमूना: अभी यूपीआई से असली पैसा नहीं कटता।", "Demo: no real UPI payment is taken.")}</p>
             </>
           )}
+          <section className="space-y-2 border-t pt-3 text-sm" aria-label={tr("पहुँचाने का शुल्क", "Delivery charges")}>
+            {distance ? <>
+              <div className="flex justify-between gap-2 font-semibold"><span>{tr("पहुँचाने का शुल्क", "Delivery charges")}</span><span>{rupee(qt.deliveryFee)}</span></div>
+              <p className="text-xs text-muted-foreground">{distance.distanceKm.toFixed(2)} {tr("कि.मी. सड़क दूरी", "km road distance")} ÷ {DELIVERY_MILEAGE_KMPL} {tr("कि.मी./लीटर", "km/L")} × {rupee(distance.petrolPricePerLitre)}/{tr("लीटर", "L")}{state.rainSurge ? tr(" + ₹15 बारिश शुल्क", " + ₹15 rain surcharge") : ""}</p>
+              {pickups.length > 1 && <p className="text-xs text-muted-foreground">{pickups.map((sh) => tx(sh.name)).join(" → ")} → {tr("आपका घर", "Your home")}</p>}
+            </> : <p className="text-xs text-muted-foreground">{!distanceConfigured ? tr("अनुमानित शुल्क: दुकान की जगह या पेट्रोल का मूल्य अभी तय नहीं है।", "Estimated delivery: store location or petrol price is not set yet.") : !pin ? tr("सड़क दूरी के अनुसार शुल्क के लिए नक्शे पर घर चुनें।", "Choose your home on the map for distance-based delivery charges.") : route.error ? tr("सड़क का रास्ता नहीं मिला। पता जाँचें और फिर कोशिश करें।", "Road route unavailable. Check your location and try again.") : tr("सड़क दूरी और शुल्क की गणना हो रही है…", "Calculating road distance and delivery charges…")}</p>}
+            {distanceConfigured && route.error && <Button variant="outline" size="sm" onClick={route.retry}>{tr("फिर कोशिश करें", "Retry")}</Button>}
+          </section>
         </div>
         <div className="shrink-0 border-t bg-background px-4 pt-3 shadow-[0_-6px_16px_rgba(0,0,0,0.08)]" style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))" }}>
           {step === 1 ? (
@@ -443,7 +459,7 @@ function Checkout({ open, onOpenChange, cart, setQty, zoneId, here, onPlaced }: 
 
             {mode === "GROCERY_COD" ? tr("ऑर्डर करें", "Place order") : lang === "en" ? <>Pay {rupee(qt.grandTotal - codToCollect(qt, mode))} with PhonePe / GPay / Paytm</> : <>फ़ोनपे / जीपे / पेटीएम से {rupee(qt.grandTotal - codToCollect(qt, mode))} भरें</>}
           </Button>
-          {!valid && <p className="mt-1 text-center text-xs text-muted-foreground">{qt.groceryBelowMov ? tr("राशन का कम से कम ऑर्डर पूरा करें", "Complete the minimum grocery order") : tr("नाम, मोबाइल और घर की पहचान भरें", "Fill in name, mobile and landmark")}</p>}
+          {!valid && <p className="mt-1 text-center text-xs text-muted-foreground">{qt.groceryBelowMov ? tr("राशन का कम से कम ऑर्डर पूरा करें", "Complete the minimum grocery order") : distanceConfigured && !distance ? tr("नक्शे पर घर चुनें और पहुँचाने का शुल्क मिलने दें", "Select your home and wait for the delivery quote") : tr("नाम, मोबाइल और घर की पहचान भरें", "Fill in name, mobile and landmark")}</p>}
             </>
           )}
         </div>

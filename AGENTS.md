@@ -32,5 +32,6 @@ use the editor.
 ## DropMitra
 - Each role (/customer, /partner, /rider, /admin) is a separate screen with no links between them; / redirects to /customer. They live in one codebase sharing `src/lib/store.tsx`; currently a browser-local demo store (localStorage, synced across tabs) — replace with Lovable Cloud tables + sign-in when going live.
 - Pricing logic stays pure in `src/lib/pricing.ts` with tests in `src/test/pricing.test.ts`; UI never recomputes fees itself.
+- Distance delivery uses browser-side OSRM road routing through saved stores in catalog order, ending at the customer; route keys prevent stale quotes, and order snapshots preserve the quoted kilometres and fuel price. Missing configuration retains labelled demo zone estimates; configured routing failures block payment rather than fabricate distance.
 - Maps use OpenStreetMap via Leaflet (dynamic import, browser-only) and Nominatim reverse geocoding; user chose OSM over Google Maps.
 - Customer accounts use Lovable Cloud auth with phone + password: phone maps to `<phone>@phone.dropmitra.app` (src/lib/account.ts), auto-confirm on since that address can't receive mail; profile lives in `public.profiles` and is mirrored into the local store for checkout prefill.

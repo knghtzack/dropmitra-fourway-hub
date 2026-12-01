@@ -1,7 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { codToCollect, quote, type PaymentMode, type OrderType, type ShopType, type Zone } from "./pricing";
+import { deliveryRouteKey, validCoordinate, type Coordinate } from "./delivery";
 
-export interface Shop { id: string; name: string; type: ShopType; address: string; open: boolean; phone: string; rating: number; ratingCount: number }
+export interface Shop { id: string; name: string; type: ShopType; address: string; open: boolean; phone: string; rating: number; ratingCount: number; location?: Coordinate }
 export interface Product {
   id: string; shopId: string; category: string; name: string; tags: string;
   basePrice: number; appPrice: number; mrp: number; veg: boolean; inStock: boolean; bestseller?: boolean; rating: number; ratingCount: number;
@@ -18,6 +19,7 @@ export interface Order {
   itemsTotal: number; partnerTotal: number; fee: number; deliveryFee: number; grandTotal: number;
   riderPayout: number; profit: number; payment: PaymentMode; prepaid: number; cod: number;
   status: OrderStatus; riderAssigned: boolean; createdAt: number; deliveredAt?: number;
+  distanceKm?: number; petrolPricePerLitre?: number; deliveryRoute?: string;
 }
 export interface Parchi { id: string; customerName: string; phone: string; zoneId: string; image: string; status: "NEW" | "BILLED"; createdAt: number; note?: string }
 export interface Settlement { id: string; kind: "partner_payout" | "rider_cash_handover"; entity: string; amount: number; at: number }
@@ -28,6 +30,7 @@ export interface DMState {
   settlements: Settlement[]; rainSurge: boolean; riderOnDuty: boolean; codLimit: number;
   broadcasts: { text: string; at: number }[]; nextNumber: number;
   profile: Profile;
+  petrolPricePerLitre: number | null;
 }
 
 const p = (id: string, shopId: string, category: string, name: string, tags: string, base: number, app: number, mrp: number, veg = true, bestseller = false, rating = 4.2, ratingCount = 48): Product =>
@@ -66,13 +69,14 @@ export const seed = (): DMState => ({
   orders: [], parchis: [], settlements: [], broadcasts: [],
   rainSurge: false, riderOnDuty: true, codLimit: 3000, nextNumber: 1001,
   profile: { name: "", phone: "", zoneId: "z1", landmark: "" },
+  petrolPricePerLitre: null,
 });
 
 const KEY = "dropmitra-demo-v2";
 const uid = () => Math.random().toString(36).slice(2, 10);
 
 export interface CartLine { productId: string; qty: number }
-export interface PlaceInput { cart: CartLine[]; zoneId: string; customerName: string; phone: string; landmark: string; pin?: { lat: number; lng: number; address?: string }; voiceNote?: string; customNote?: string; payment: PaymentMode }
+export interface PlaceInput { cart: CartLine[]; zoneId: string; customerName: string; phone: string; landmark: string; pin?: { lat: number; lng: number; address?: string }; voiceNote?: string; customNote?: string; payment: PaymentMode; deliveryRoute?: { key: string; distanceKm: number } }
 
 function derive(o: Order): OrderStatus {
   if (o.status === "DELIVERED" || o.status === "OUT_FOR_DELIVERY" || o.status === "CANCELLED") return o.status;
@@ -91,7 +95,7 @@ function useDMStore() {
     if (raw) try { setState({ ...seed(), ...(JSON.parse(raw) as Partial<DMState>) }); } catch { /* keep seed */ }
     setLoaded(true);
     const onStorage = (e: StorageEvent) => {
-      if (e.key === KEY && e.newValue) setState(JSON.parse(e.newValue) as DMState);
+      if (e.key === KEY && e.newValue) try { setState({ ...seed(), ...(JSON.parse(e.newValue) as Partial<DMState>) }); } catch { /* ignore invalid storage */ }
     };
     window.addEventListener("storage", onStorage);
     return () => window.removeEventListener("storage", onStorage);
@@ -116,7 +120,12 @@ function useDMStore() {
           return pr ? [{ productId: pr.id, shopId: pr.shopId, name: pr.name, qty: c.qty, base: pr.basePrice, app: pr.appPrice }] : [];
         });
         const lines = items.map((i) => ({ shopType: s.shops.find((sh) => sh.id === i.shopId)?.type ?? "grocery", qty: i.qty, basePrice: i.base, appPrice: i.app }));
-        const q = zone && quote(lines, zone, s.rainSurge);
+        const pickups = s.shops.filter((sh) => items.some((i) => i.shopId === sh.id));
+        const configured = Boolean(s.petrolPricePerLitre && pickups.length && pickups.every((sh) => validCoordinate(sh.location)));
+        const routeKey = deliveryRouteKey(pickups, inp.pin);
+        if (configured && (!inp.deliveryRoute || !routeKey || inp.deliveryRoute.key !== routeKey || !Number.isFinite(inp.deliveryRoute.distanceKm) || inp.deliveryRoute.distanceKm < 0)) return s;
+        const distance = configured && inp.deliveryRoute && s.petrolPricePerLitre ? { distanceKm: inp.deliveryRoute.distanceKm, petrolPricePerLitre: s.petrolPricePerLitre } : undefined;
+        const q = zone && quote(lines, zone, s.rainSurge, distance);
         if (!q) return s;
         const cod = codToCollect(q, inp.payment);
         num = s.nextNumber;
@@ -126,6 +135,7 @@ function useDMStore() {
           itemsTotal: q.itemsTotal, partnerTotal: q.partnerTotal, fee: q.fee, deliveryFee: q.deliveryFee, grandTotal: q.grandTotal,
           riderPayout: q.riderPayout, profit: q.profit, payment: inp.payment, prepaid: q.grandTotal - cod, cod,
           status: "AWAITING_PARTNER_CONFIRM", riderAssigned: false, createdAt: Date.now(),
+          ...(distance && routeKey ? { ...distance, deliveryRoute: routeKey } : {}),
           ...(inp.pin ? { pin: inp.pin } : {}), ...(inp.voiceNote ? { voiceNote: inp.voiceNote } : {}), ...(inp.customNote ? { customNote: inp.customNote } : {}),
         };
         return { ...s, orders: [order, ...s.orders], nextNumber: s.nextNumber + 1 };

@@ -9,6 +9,13 @@ export const SMALL_CART_FEE = 15;
 export const RAIN_SURGE = 15;
 export const COMBINED_DELIVERY_FEE = 35;
 export const COMBINED_RIDER_BONUS = 10;
+export const DELIVERY_MILEAGE_KMPL = 45;
+
+export interface DistancePricing { distanceKm: number; petrolPricePerLitre: number }
+export function deliveryFuelCost(distanceKm: number, petrolPricePerLitre: number): number {
+  if (!Number.isFinite(distanceKm) || distanceKm < 0 || !Number.isFinite(petrolPricePerLitre) || petrolPricePerLitre <= 0) throw new Error("Invalid delivery pricing inputs");
+  return Math.round((distanceKm / DELIVERY_MILEAGE_KMPL) * petrolPricePerLitre * 100) / 100;
+}
 
 export interface Zone {
   id: string;
@@ -58,9 +65,11 @@ export interface Quote {
   riderPayout: number;
   profit: number;
   groceryBelowMov: boolean;
+  distanceKm?: number;
+  petrolPricePerLitre?: number;
 }
 
-export function quote(lines: PriceLine[], zone: Zone, rainSurge: boolean): Quote | null {
+export function quote(lines: PriceLine[], zone: Zone, rainSurge: boolean, distance?: DistancePricing): Quote | null {
   const type = orderTypeOf(lines);
   if (!type) return null;
   const sum = (t: ShopType | null, k: "appPrice" | "basePrice") =>
@@ -72,7 +81,7 @@ export function quote(lines: PriceLine[], zone: Zone, rainSurge: boolean): Quote
   const fee = handlingFee(itemsTotal, foodTotal, type);
   const surge = rainSurge ? RAIN_SURGE : 0;
   const combined = type === "combined";
-  const deliveryFee = (combined ? Math.max(COMBINED_DELIVERY_FEE, zone.deliveryFee) : zone.deliveryFee) + surge;
+  const deliveryFee = (distance ? deliveryFuelCost(distance.distanceKm, distance.petrolPricePerLitre) : combined ? Math.max(COMBINED_DELIVERY_FEE, zone.deliveryFee) : zone.deliveryFee) + surge;
   const riderPayout = (combined ? zone.riderPayout + COMBINED_RIDER_BONUS : zone.riderPayout) + surge;
   const grandTotal = itemsTotal + fee + deliveryFee;
   return {
@@ -87,6 +96,7 @@ export function quote(lines: PriceLine[], zone: Zone, rainSurge: boolean): Quote
     riderPayout,
     profit: grandTotal - partnerTotal - riderPayout,
     groceryBelowMov: type === "grocery_only" && groceryTotal < GROCERY_MOV,
+    ...(distance ? { distanceKm: distance.distanceKm, petrolPricePerLitre: distance.petrolPricePerLitre } : {}),
   };
 }
 

@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
+import { DeliveryControls } from "@/components/dm/DeliveryControls";
 
 export const Route = createFileRoute("/admin")({
   head: () => ({
@@ -39,11 +40,12 @@ function AdminPage() {
       <Tabs defaultValue="dispatch">
         <TabsList className="flex w-full overflow-x-auto">
           <TabsTrigger value="dispatch">Live Dispatch</TabsTrigger><TabsTrigger value="parchi">Parchi Builder ({state.parchis.filter((p) => p.status === "NEW").length})</TabsTrigger>
-          <TabsTrigger value="catalog">Catalog & Markup</TabsTrigger><TabsTrigger value="settle">Raat 10 Baje Hisaab</TabsTrigger><TabsTrigger value="city">City Controls</TabsTrigger>
+          <TabsTrigger value="catalog">Catalog & Markup</TabsTrigger><TabsTrigger value="delivery">Store Locations & Delivery</TabsTrigger><TabsTrigger value="settle">Raat 10 Baje Hisaab</TabsTrigger><TabsTrigger value="city">City Controls</TabsTrigger>
         </TabsList>
         <TabsContent value="dispatch"><Kanban /></TabsContent>
         <TabsContent value="parchi"><ParchiBuilder /></TabsContent>
         <TabsContent value="catalog"><Catalog /></TabsContent>
+        <TabsContent value="delivery"><DeliveryControls /></TabsContent>
         <TabsContent value="settle"><Settlement /></TabsContent>
         <TabsContent value="city"><City /></TabsContent>
       </Tabs>
@@ -121,7 +123,8 @@ function ParchiBuilder() {
               <ul className="mt-2 text-sm">{c.map((l) => <li key={l.productId}>{l.qty} × {state.products.find((x) => x.id === l.productId)?.name}</li>)}</ul>
               <Input className="mt-2" placeholder="Customer mobile (10 digit)" value={phone[p.id] ?? ""} onChange={(e) => setPhone((x) => ({ ...x, [p.id]: e.target.value.replace(/\D/g, "").slice(0, 10) }))} />
               <Button className="mt-2 w-full" disabled={c.length === 0 || (phone[p.id] ?? "").length !== 10} onClick={() => {
-                actions.placeOrder({ cart: c, zoneId: p.zoneId, customerName: "Parchi Customer", phone: phone[p.id] ?? "", landmark: "Phone par confirm karein", payment: "GROCERY_COD" });
+                const number = actions.placeOrder({ cart: c, zoneId: p.zoneId, customerName: "Parchi Customer", phone: phone[p.id] ?? "", landmark: "Phone par confirm karein", payment: "GROCERY_COD" });
+                if (!number) { toast.error("Customer must confirm a map location and delivery quote in checkout first."); return; }
                 update((s) => ({ ...s, parchis: s.parchis.map((x) => (x.id === p.id ? { ...x, status: "BILLED" } : x)) }));
                 toast.success("Order bana diya aur customer ko confirmation bheja");
               }}>Order banayein + confirmation bhejein</Button>
