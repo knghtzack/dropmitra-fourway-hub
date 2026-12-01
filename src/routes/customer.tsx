@@ -413,7 +413,7 @@ function Checkout({ open, onOpenChange, cart, setQty, zoneId, here, onPlaced }: 
           <div className="grid min-w-0 grid-cols-1 gap-2 [&>*]:min-w-0">
             <Label htmlFor="nm">{tr("नाम", "Name")}</Label><Input id="nm" value={name} onChange={(e) => setName(e.target.value)} />
             <Label htmlFor="ph">{tr("मोबाइल नंबर", "Mobile number")}</Label><PhoneInput id="ph" autoComplete="tel" value={phone} onChange={setPhone} />
-            <Label htmlFor="lm">{tr("घर की पहचान", "Landmark")}</Label><Input id="lm" placeholder={tr("हनुमान मंदिर के पीछे, नीला फाटक", "Behind Hanuman Temple, blue gate")} value={landmark} onChange={(e) => setLandmark(e.target.value)} />
+            <Label htmlFor="lm">{tr("घर की पहचान और पता", "Landmark and Address")}</Label><Input id="lm" placeholder={tr("हनुमान मंदिर के पीछे, नीला फाटक", "Behind Hanuman Temple, blue gate")} value={landmark} onChange={(e) => setLandmark(e.target.value)} />
             <Label>{tr("नक्शे पर घर", "Home on map")}</Label>
             {open && <MapPicker value={pin} onChange={setPin} />}
             <VoiceRecorder value={voice} onChange={setVoice} />
