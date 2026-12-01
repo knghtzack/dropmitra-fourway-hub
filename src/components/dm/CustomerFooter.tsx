@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+import { Facebook, Instagram, Youtube } from "lucide-react";
 import { useLang } from "@/lib/i18n";
 import { Logo } from "./Shell";
 
@@ -21,6 +22,17 @@ export function CustomerFooter() {
         <Link to="/join-rider" className="hover:text-primary">{t("सवार बनकर जुड़ें", "Become a rider")}</Link>
       </nav></div>
     </div>
-    <p className="mt-6 border-t pt-4 text-xs text-muted-foreground">© DropMitra</p>
+    <div className="mt-6 flex items-center justify-between gap-3 border-t pt-4">
+      <div className="min-w-0 space-y-1 text-xs text-muted-foreground">
+        <p>© DropMitra</p>
+        <p>{t("भारत में ❤️ से बनाया गया", "Made with ❤️ in India")}</p>
+        <p>{t("निर्माता", "Crafted by")} <a href="https://widelab.site" target="_blank" rel="noopener noreferrer" className="font-semibold text-foreground underline-offset-4 hover:text-primary hover:underline">WideLab.site</a></p>
+      </div>
+      <div className="flex shrink-0 items-center gap-3 text-muted-foreground" role="group" aria-label={t("सामाजिक माध्यम", "Social media")}>
+        <span role="img" aria-label="Instagram" title="Instagram"><Instagram className="size-5" /></span>
+        <span role="img" aria-label="Facebook" title="Facebook"><Facebook className="size-5" /></span>
+        <span role="img" aria-label="YouTube" title="YouTube"><Youtube className="size-5" /></span>
+      </div>
+    </div>
   </footer>;
 }

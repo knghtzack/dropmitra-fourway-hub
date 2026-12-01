@@ -12,3 +12,5 @@
 - [x] Add bilingual footer and linked policy, help, contact and joining pages without links to operational role screens.
 - [x] Verify footer navigation and phone layout.
 - [x] Add chat-only support for complaints and enquiries, with an Admin reply inbox.
+- [x] Add India and WideLab.site credits with social icons aligned on the right.
+- [ ] Link social icons to profiles — waiting for the user's profile URLs.
