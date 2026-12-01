@@ -4,7 +4,7 @@ import { Logo } from "./Shell";
 
 export function CustomerFooter() {
   const { t } = useLang();
-  return <footer className="mt-10 border-t pb-40 pt-6">
+  return <footer className="mt-10 border-t pb-16 pt-6">
     <Logo className="text-xl" />
     <div className="mt-5 grid grid-cols-2 gap-6 text-sm sm:grid-cols-3">
       <div className="space-y-3"><h2 className="font-bold">{t("नियम और नीतियाँ", "Policies")}</h2><nav className="flex flex-col items-start gap-3 text-muted-foreground">
