@@ -44,6 +44,25 @@ export function DeliveryControls() {
       <p className="text-sm text-muted-foreground">One-way road kilometres ÷ {DELIVERY_MILEAGE_KMPL} × petrol price. Rain surcharge stays separate. Multiple stores are visited in the order below, then the customer. Rider payout is unchanged.</p>
       <p className="text-xs text-muted-foreground">Demo settings are saved in this browser. Road routing uses the public OpenStreetMap/OSRM service; availability is not guaranteed.</p>
     </section>
+    <FeeRewardControls />
     <div className="grid gap-4 md:grid-cols-2">{state.shops.map((shop) => <StoreLocation key={shop.id} shop={shop} />)}</div>
   </div>;
+}
+function FeeRewardControls() {
+  const { state, update } = useDM();
+  const fr = state.feeRewards;
+  const [h, setH] = useState(fr.handlingFreeAt === null ? "" : String(fr.handlingFreeAt));
+  const [d, setD] = useState(fr.deliveryFreeAt === null ? "" : String(fr.deliveryFreeAt));
+  const parse = (v: string) => (v.trim() === "" ? null : Number(v));
+  const ok = (v: string) => v.trim() === "" || (Number.isFinite(Number(v)) && Number(v) > 0);
+  return <section className="space-y-3 border-b pb-5">
+    <h2 className="font-display text-xl font-bold">Cart value discounts</h2>
+    <p className="text-sm text-muted-foreground">Customers see a progress bar in the cart. Leave a box empty to turn that discount off.</p>
+    <div className="flex flex-wrap items-end gap-3">
+      <div className="space-y-1"><Label htmlFor="free-handling">Free handling from (₹)</Label><Input id="free-handling" type="number" min="1" value={h} onChange={(e) => setH(e.target.value)} placeholder="Off" /></div>
+      <div className="space-y-1"><Label htmlFor="free-delivery">Free delivery from (₹)</Label><Input id="free-delivery" type="number" min="1" value={d} onChange={(e) => setD(e.target.value)} placeholder="Off" /></div>
+      <Button disabled={!ok(h) || !ok(d)} onClick={() => { update((s) => ({ ...s, feeRewards: { handlingFreeAt: parse(h), deliveryFreeAt: parse(d) } })); toast.success("Discounts saved"); }}><Save className="size-4" />Save discounts</Button>
+    </div>
+    <p className="text-xs text-muted-foreground">Rain surcharge is always charged. Rider payout is unchanged.</p>
+  </section>;
 }

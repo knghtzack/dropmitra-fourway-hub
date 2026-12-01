@@ -148,11 +148,12 @@ const settingsRow = (s: DMState): Row => ({
   next_number: s.nextNumber,
   petrol_price_per_litre: s.petrolPricePerLitre,
   broadcasts: s.broadcasts,
+  fee_rewards: s.feeRewards,
   updated_at: new Date().toISOString(),
 });
 
 const settingsKey = (s: DMState): string =>
-  JSON.stringify([s.zones, s.rainSurge, s.riderOnDuty, s.codLimit, s.nextNumber, s.petrolPricePerLitre, s.broadcasts]);
+  JSON.stringify([s.zones, s.rainSurge, s.riderOnDuty, s.codLimit, s.nextNumber, s.petrolPricePerLitre, s.broadcasts, s.feeRewards]);
 
 function diff<T extends { id: string }>(prev: T[], next: T[]) {
   const prevMap = new Map(prev.map((r) => [r.id, r]));
@@ -208,6 +209,7 @@ export async function loadRemote(): Promise<DMState | null> {
     nextNumber: num(s["next_number"], 1001),
     profile: { name: "", phone: "", zoneId: "z1", landmark: "" },
     petrolPricePerLitre: numOrNull(s["petrol_price_per_litre"]),
+    feeRewards: (() => { const r = (s["fee_rewards"] ?? {}) as Record<string, unknown>; const t = (v: unknown, d: number) => (v === null ? null : numOrNull(v) ?? d); return { handlingFreeAt: t(r["handlingFreeAt"], 299), deliveryFreeAt: t(r["deliveryFreeAt"], 499) }; })(),
     supportThreads: arr<Row>(threads.data).map(threadFrom),
   };
 }

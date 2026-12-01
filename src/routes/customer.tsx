@@ -13,7 +13,7 @@ import { lookupPincode, fullAddress, type PostOffice } from "@/lib/pincode";
 import { VoiceRecorder } from "@/components/dm/VoiceRecorder";
 import { PhoneInput } from "@/components/dm/PhoneInput";
 import { useDM, type CartLine, type Order } from "@/lib/store";
-import { allowedPayments, codToCollect, GROCERY_MOV, quote, rupee, type PaymentMode, nextReward, FREE_HANDLING_AT, FREE_DELIVERY_AT } from "@/lib/pricing";
+import { allowedPayments, codToCollect, GROCERY_MOV, quote, rupee, type PaymentMode, nextReward } from "@/lib/pricing";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -356,7 +356,7 @@ function Checkout({ open, onOpenChange, cart, setQty, zoneId, here, onPlaced }: 
   const routeKey = deliveryRouteKey(pickups, pin);
   const route = useDeliveryRoute(routeKey, open && distanceConfigured);
   const distance = distanceConfigured && route.km !== undefined && state.petrolPricePerLitre ? { distanceKm: route.km, petrolPricePerLitre: state.petrolPricePerLitre } : undefined;
-  const qt = zone && quote(lines, zone, state.rainSurge, distance);
+  const qt = zone && quote(lines, zone, state.rainSurge, distance, state.feeRewards);
   if (cart.length === 0) return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent className="flex w-full flex-col p-0 sm:max-w-md">
@@ -422,13 +422,13 @@ function Checkout({ open, onOpenChange, cart, setQty, zoneId, here, onPlaced }: 
               </ul>
             </section>
           ))}
-          {(() => { const r = nextReward(qt.itemsTotal); return (
+          {(() => { const fr = state.feeRewards; if (fr.handlingFreeAt === null && fr.deliveryFreeAt === null) return null; const r = nextReward(qt.itemsTotal, fr); const top = Math.max(fr.handlingFreeAt ?? 0, fr.deliveryFreeAt ?? 0); return (
             <div className="rounded-xl border border-primary/30 bg-primary/5 p-3 text-sm">
               {r ? <p className="flex items-center gap-2 font-semibold">{r.kind === "handling" ? <Gift className="size-4 shrink-0 text-primary" /> : <Truck className="size-4 shrink-0 text-primary" />}
                 {r.kind === "handling" ? tr(`₹${r.remaining} का और जोड़ें और पैकिंग शुल्क मुफ़्त पाएँ`, `Add ₹${r.remaining} more for free packaging / handling`) : tr(`₹${r.remaining} का और जोड़ें और पहुँचाई मुफ़्त पाएँ`, `Add ₹${r.remaining} more for free delivery`)}</p>
-                : <p className="flex items-center gap-2 font-semibold text-success"><Truck className="size-4 shrink-0" />{tr("बधाई! पैकिंग और पहुँचाई दोनों मुफ़्त", "Congrats! Free packaging and free delivery unlocked")}</p>}
-              <div className="mt-2 h-2 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-primary transition-all" style={{ width: `${Math.min(100, (qt.itemsTotal / FREE_DELIVERY_AT) * 100)}%` }} /></div>
-              <div className="mt-1 flex justify-between text-[11px] text-muted-foreground"><span>{tr(`₹${FREE_HANDLING_AT}: मुफ़्त पैकिंग`, `₹${FREE_HANDLING_AT}: free handling`)}</span><span>{tr(`₹${FREE_DELIVERY_AT}: मुफ़्त पहुँचाई`, `₹${FREE_DELIVERY_AT}: free delivery`)}</span></div>
+                : <p className="flex items-center gap-2 font-semibold text-success"><Truck className="size-4 shrink-0" />{fr.handlingFreeAt !== null && fr.deliveryFreeAt !== null ? tr("बधाई! पैकिंग और पहुँचाई दोनों मुफ़्त", "Congrats! Free packaging and free delivery unlocked") : fr.deliveryFreeAt !== null ? tr("बधाई! पहुँचाई मुफ़्त", "Congrats! Free delivery unlocked") : tr("बधाई! पैकिंग मुफ़्त", "Congrats! Free packaging unlocked")}</p>}
+              <div className="mt-2 h-2 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-primary transition-all" style={{ width: `${Math.min(100, (qt.itemsTotal / top) * 100)}%` }} /></div>
+              <div className="mt-1 flex justify-between text-[11px] text-muted-foreground">{fr.handlingFreeAt !== null && <span>{tr(`₹${fr.handlingFreeAt}: मुफ़्त पैकिंग`, `₹${fr.handlingFreeAt}: free handling`)}</span>}{fr.deliveryFreeAt !== null && <span>{tr(`₹${fr.deliveryFreeAt}: मुफ़्त पहुँचाई`, `₹${fr.deliveryFreeAt}: free delivery`)}</span>}</div>
             </div>); })()}
           {recs.length > 0 && (
             <section className="min-w-0">

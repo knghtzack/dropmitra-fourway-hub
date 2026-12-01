@@ -38,3 +38,10 @@ describe("cart value fee discounts", () => {
   it("waives delivery from ₹499 but keeps rain surge", () => { const r = q2(line(FREE_DELIVERY_AT), zone, true)!; expect(r.fee).toBe(0); expect(r.deliveryFee).toBe(15); });
   it("next reward", () => { expect(nextReward(200)).toEqual({ kind: "handling", at: 299, remaining: 99 }); expect(nextReward(300)?.kind).toBe("delivery"); expect(nextReward(600)).toBeNull(); });
 });
+
+describe("admin-set fee discounts", () => {
+  const zone = { id: "z1", name: "Z1", deliveryFee: 25, riderPayout: 25, mins: 20 } as never;
+  const line = (n: number) => [{ shopType: "grocery" as const, qty: 1, appPrice: n, basePrice: n }];
+  it("uses admin thresholds", () => { const r = q2(line(400), zone, false, undefined, { handlingFreeAt: 500, deliveryFreeAt: 350 })!; expect(r.fee).toBe(10); expect(r.deliveryFee).toBe(0); });
+  it("turned off charges full fees", () => { const r = q2(line(1000), zone, false, undefined, { handlingFreeAt: null, deliveryFreeAt: null })!; expect(r.discount).toBe(0); expect(nextReward(10, { handlingFreeAt: null, deliveryFreeAt: null })).toBeNull(); });
+});

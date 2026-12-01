@@ -1,3 +1,4 @@
+import { DEFAULT_FEE_REWARDS, type FeeRewards } from "./pricing";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { codToCollect, quote, type PaymentMode, type OrderType, type ShopType, type Zone } from "./pricing";
 import { loadRemote, saveRemote } from "./persist";
@@ -37,6 +38,7 @@ export interface DMState {
   broadcasts: { text: string; at: number }[]; nextNumber: number;
   profile: Profile;
   petrolPricePerLitre: number | null;
+  feeRewards: FeeRewards;
   supportThreads: SupportThread[];
 }
 
@@ -77,6 +79,7 @@ export const seed = (): DMState => ({
   rainSurge: false, riderOnDuty: true, codLimit: 3000, nextNumber: 1001,
   profile: { name: "", phone: "", zoneId: "z1", landmark: "" },
   petrolPricePerLitre: null,
+  feeRewards: DEFAULT_FEE_REWARDS,
   supportThreads: [],
 });
 
@@ -162,7 +165,7 @@ function useDMStore() {
         const routeKey = deliveryRouteKey(pickups, inp.pin);
         if (configured && (!inp.deliveryRoute || !routeKey || inp.deliveryRoute.key !== routeKey || !Number.isFinite(inp.deliveryRoute.distanceKm) || inp.deliveryRoute.distanceKm < 0)) return s;
         const distance = configured && inp.deliveryRoute && s.petrolPricePerLitre ? { distanceKm: inp.deliveryRoute.distanceKm, petrolPricePerLitre: s.petrolPricePerLitre } : undefined;
-        const q = zone && quote(lines, zone, s.rainSurge, distance);
+        const q = zone && quote(lines, zone, s.rainSurge, distance, s.feeRewards ?? DEFAULT_FEE_REWARDS);
         if (!q) return s;
         const cod = codToCollect(q, inp.payment);
         num = s.nextNumber;

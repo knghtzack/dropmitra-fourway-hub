@@ -10,10 +10,11 @@ export const RAIN_SURGE = 15;
 export const COMBINED_DELIVERY_FEE = 35;
 export const COMBINED_RIDER_BONUS = 10;
 export const DELIVERY_MILEAGE_KMPL = 45;
-/** Cart value from which the handling fee is waived. */
+/** Default cart values from which handling / base delivery fees are waived (Admin can change or turn off; null = off). */
 export const FREE_HANDLING_AT = 299;
-/** Cart value from which the base delivery fee is waived (rain surge still applies). */
 export const FREE_DELIVERY_AT = 499;
+export interface FeeRewards { handlingFreeAt: number | null; deliveryFreeAt: number | null }
+export const DEFAULT_FEE_REWARDS: FeeRewards = { handlingFreeAt: FREE_HANDLING_AT, deliveryFreeAt: FREE_DELIVERY_AT };
 
 export interface DistancePricing { distanceKm: number; petrolPricePerLitre: number }
 export function deliveryFuelCost(distanceKm: number, petrolPricePerLitre: number): number {
@@ -77,7 +78,7 @@ export interface Quote {
   petrolPricePerLitre?: number;
 }
 
-export function quote(lines: PriceLine[], zone: Zone, rainSurge: boolean, distance?: DistancePricing): Quote | null {
+export function quote(lines: PriceLine[], zone: Zone, rainSurge: boolean, distance?: DistancePricing, rewards: FeeRewards = DEFAULT_FEE_REWARDS): Quote | null {
   const type = orderTypeOf(lines);
   if (!type) return null;
   const sum = (t: ShopType | null, k: "appPrice" | "basePrice") =>
@@ -87,12 +88,12 @@ export function quote(lines: PriceLine[], zone: Zone, rainSurge: boolean, distan
   const groceryTotal = sum("grocery", "appPrice");
   const partnerTotal = sum(null, "basePrice");
   const feeBeforeDiscount = handlingFee(itemsTotal, foodTotal, type);
-  const fee = itemsTotal >= FREE_HANDLING_AT ? 0 : feeBeforeDiscount;
+  const fee = rewards.handlingFreeAt !== null && itemsTotal >= rewards.handlingFreeAt ? 0 : feeBeforeDiscount;
   const surge = rainSurge ? RAIN_SURGE : 0;
   const combined = type === "combined";
   const baseDelivery = distance ? deliveryFuelCost(distance.distanceKm, distance.petrolPricePerLitre) : combined ? Math.max(COMBINED_DELIVERY_FEE, zone.deliveryFee) : zone.deliveryFee;
   const deliveryFeeBeforeDiscount = baseDelivery + surge;
-  const deliveryFee = (itemsTotal >= FREE_DELIVERY_AT ? 0 : baseDelivery) + surge;
+  const deliveryFee = (rewards.deliveryFreeAt !== null && itemsTotal >= rewards.deliveryFreeAt ? 0 : baseDelivery) + surge;
   const riderPayout = (combined ? zone.riderPayout + COMBINED_RIDER_BONUS : zone.riderPayout) + surge;
   const grandTotal = itemsTotal + fee + deliveryFee;
   return {
@@ -131,8 +132,9 @@ export function riderDailyBonus(count: number): number {
 export const rupee = (n: number) => `₹${Math.round(n * 100) / 100}`;
 
 /** Next cart-value reward the customer can unlock, or null when all are unlocked. */
-export function nextReward(itemsTotal: number): { kind: "handling" | "delivery"; at: number; remaining: number } | null {
-  if (itemsTotal < FREE_HANDLING_AT) return { kind: "handling", at: FREE_HANDLING_AT, remaining: FREE_HANDLING_AT - itemsTotal };
-  if (itemsTotal < FREE_DELIVERY_AT) return { kind: "delivery", at: FREE_DELIVERY_AT, remaining: FREE_DELIVERY_AT - itemsTotal };
-  return null;
+export function nextReward(itemsTotal: number, rewards: FeeRewards = DEFAULT_FEE_REWARDS): { kind: "handling" | "delivery"; at: number; remaining: number } | null {
+  const tiers = ([["handling", rewards.handlingFreeAt], ["delivery", rewards.deliveryFreeAt]] as const)
+    .filter((t): t is readonly ["handling" | "delivery", number] => t[1] !== null).sort((a, b) => a[1] - b[1]);
+  const next = tiers.find(([, at]) => itemsTotal < at);
+  return next ? { kind: next[0], at: next[1], remaining: next[1] - itemsTotal } : null;
 }
