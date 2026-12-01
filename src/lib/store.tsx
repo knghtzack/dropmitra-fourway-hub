@@ -1,5 +1,6 @@
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { codToCollect, quote, type PaymentMode, type OrderType, type ShopType, type Zone } from "./pricing";
+import { loadRemote, saveRemote } from "./persist";
 import { deliveryRouteKey, validCoordinate, type Coordinate } from "./delivery";
 import { acceptPartnerOrder, cancelCustomerOrder, deriveOrderStatus, rejectPartnerOrder, swapRejectedItem } from "./orderWorkflow";
 
@@ -103,6 +104,42 @@ function useDMStore() {
   useEffect(() => {
     if (!loaded) return;
     try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* quota */ }
+  }, [state, loaded]);
+
+  // The owner's database is the durable copy: flush whatever this device holds,
+  // then adopt the stored state. Local checkout details stay on the device.
+  const stateRef = useRef(state);
+  stateRef.current = state;
+  const lastSaved = useRef<DMState | null>(null);
+
+  useEffect(() => {
+    if (!loaded) return;
+    let cancelled = false;
+    const local = stateRef.current;
+    (async () => {
+      try { await saveRemote(seed(), local); } catch { /* offline: keep the local copy */ }
+      const remote = await loadRemote();
+      if (cancelled) return;
+      if (remote) {
+        lastSaved.current = remote;
+        setState((s) => ({ ...remote, profile: s.profile }));
+      } else {
+        lastSaved.current = local;
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [loaded]);
+
+  useEffect(() => {
+    if (!loaded) return;
+    const prev = lastSaved.current ?? seed();
+    const target = state;
+    const t = setTimeout(() => {
+      saveRemote(prev, target)
+        .then(() => { if (lastSaved.current === prev) lastSaved.current = target; })
+        .catch(() => { /* offline: localStorage still holds the change */ });
+    }, 500);
+    return () => clearTimeout(t);
   }, [state, loaded]);
 
   const update = useCallback((fn: (s: DMState) => DMState) => setState(fn), []);

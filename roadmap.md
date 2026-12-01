@@ -17,9 +17,11 @@
 
 # User-managed database migration
 - [ ] Replace the exposed destination service-role credential — user must invalidate it in their own project's key settings; never use the pasted credential.
-- [ ] Finish the Supabase MCP connection — user must approve the OAuth card; tools load from the next turn and replace pasted keys.
+- [x] Connect the Supabase MCP connection so schema and data work runs without pasted keys.
 - [x] Confirm preservation of existing accounts rather than starting fresh.
 - [x] Record destination URL and public key; verify the destination accepts the key without switching the running app.
 - [ ] Transfer and verify existing accounts and profiles before switching the app — waiting for the current database export; destination profiles are not yet available.
-- [ ] Move browser-local shops, products, orders and support chat to persistent storage with role-based access.
-- [ ] Verify customer sign-in and each role's workflows against the destination before retiring the current backend.
+- [x] Move shops, products, orders, parchi, settlements and support chat into the owner's database, with the browser copy kept as an instant cache.
+- [x] Verify a placed order reaches the owner's database and reads back in the customer's order list and the partner queue.
+- [ ] Put role-based access on the stored tables — today any visitor holding the app's public key can read and write them.
+- [ ] Retire the current sign-in backend — customer accounts still live there until the export is restored.
