@@ -324,8 +324,14 @@ function Checkout({ open, onOpenChange, cart, setQty, zoneId, here, onPlaced }: 
   const { state, actions } = useDM();
   const [name, setName] = useState(state.profile.name); const [phone, setPhone] = useState(state.profile.phone);
   const [landmark, setLandmark] = useState(state.profile.landmark);
+  const [forWhom, setForWhom] = useState<"self" | "other">("self");
+  const chooseFor = (w: "self" | "other") => {
+    setForWhom(w); const pr = state.profile;
+    if (w === "self") { setName(pr.name); setPhone(pr.phone); setLandmark(fullAddress(pr)); }
+    else { setName(""); setPhone(""); setLandmark(""); }
+  };
   useEffect(() => {
-    if (!open) return;
+    if (!open || forWhom === "other") return;
     const pr = state.profile;
     setName((v) => v || pr.name); setPhone((v) => v || pr.phone); setLandmark((v) => v || fullAddress(pr));
   }, [open, state.profile]);
@@ -419,9 +425,15 @@ function Checkout({ open, onOpenChange, cart, setQty, zoneId, here, onPlaced }: 
           )}
           {step === 2 && (
             <>
+          <div className="grid grid-cols-2 gap-2 rounded-xl bg-muted p-1" role="radiogroup" aria-label={tr("ऑर्डर किसके लिए", "Order for")}>
+            {(["self", "other"] as const).map((w) => (
+              <button key={w} type="button" role="radio" aria-checked={forWhom === w} onClick={() => chooseFor(w)} className={`h-10 rounded-lg text-sm font-semibold ${forWhom === w ? "bg-card text-primary shadow-sm" : "text-muted-foreground"}`}>
+                {w === "self" ? tr("अपने लिए", "For myself") : tr("किसी और के लिए", "For someone else")}
+              </button>))}
+          </div>
           <div className="grid min-w-0 grid-cols-1 gap-2 [&>*]:min-w-0">
-            <Label htmlFor="nm">{tr("नाम", "Name")}</Label><Input id="nm" value={name} onChange={(e) => setName(e.target.value)} />
-            <Label htmlFor="ph">{tr("मोबाइल नंबर", "Mobile number")}</Label><PhoneInput id="ph" autoComplete="tel" value={phone} onChange={setPhone} />
+            <Label htmlFor="nm">{forWhom === "other" ? tr("पाने वाले का नाम", "Receiver's name") : tr("नाम", "Name")}</Label><Input id="nm" value={name} onChange={(e) => setName(e.target.value)} />
+            <Label htmlFor="ph">{forWhom === "other" ? tr("पाने वाले का मोबाइल नंबर", "Receiver's mobile number") : tr("मोबाइल नंबर", "Mobile number")}</Label><PhoneInput id="ph" autoComplete="tel" value={phone} onChange={setPhone} />
             <Label htmlFor="lm">{tr("घर की पहचान और पता", "Landmark and Address")}</Label><Input id="lm" placeholder={tr("हनुमान मंदिर के पीछे, नीला फाटक", "Behind Hanuman Temple, blue gate")} value={landmark} onChange={(e) => setLandmark(e.target.value)} />
             <Label>{tr("नक्शे पर घर", "Home on map")}</Label>
             {open && <MapPicker value={pin} onChange={setPin} />}
