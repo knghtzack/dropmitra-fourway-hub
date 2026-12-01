@@ -8,6 +8,8 @@ import { CustomerFooter } from "@/components/dm/CustomerFooter";
 import { productImages } from "@/lib/productImages";
 import { PromoBanners, FlashDeals } from "@/components/dm/Promos";
 import { MapPicker, locateMe, type Pin } from "@/components/dm/MapPicker";
+import { Textarea } from "@/components/ui/textarea";
+import { lookupPincode, fullAddress, type PostOffice } from "@/lib/pincode";
 import { VoiceRecorder } from "@/components/dm/VoiceRecorder";
 import { PhoneInput } from "@/components/dm/PhoneInput";
 import { useDM, type CartLine, type Order } from "@/lib/store";
@@ -325,7 +327,7 @@ function Checkout({ open, onOpenChange, cart, setQty, zoneId, here, onPlaced }: 
   useEffect(() => {
     if (!open) return;
     const pr = state.profile;
-    setName((v) => v || pr.name); setPhone((v) => v || pr.phone); setLandmark((v) => v || pr.landmark);
+    setName((v) => v || pr.name); setPhone((v) => v || pr.phone); setLandmark((v) => v || fullAddress(pr));
   }, [open, state.profile]);
   const [voice, setVoice] = useState<string>();
   const [pin, setPin] = useState<Pin>();
@@ -536,7 +538,21 @@ function ProfileSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (o:
     return () => { active = false; };
   }, [session?.user.id, ready, update]);
   const set = (k: keyof typeof f, v: string) => setF((x) => ({ ...x, [k]: v }));
-  const valid = f.name.trim() && isFullPhone(f.phone);
+  const valid = f.name.trim() && isFullPhone(f.phone) && (f.mapAddress ?? "").trim() && f.landmark.trim() && /^\d{6}$/.test(f.pincode ?? "") && (f.postOffice ?? "").trim();
+  const [offices, setOffices] = useState<PostOffice[]>([]);
+  const [pinState, setPinState] = useState<"idle" | "loading" | "none" | "error">("idle");
+  useEffect(() => {
+    const pin = f.pincode ?? "";
+    if (!editing || !/^\d{6}$/.test(pin)) { setOffices([]); setPinState("idle"); return; }
+    let active = true; setPinState("loading");
+    lookupPincode(pin).then((list) => {
+      if (!active) return;
+      setOffices(list); setPinState(list.length ? "idle" : "none");
+      if (list.length && !list.some((o) => o.name === f.postOffice)) setF((x) => ({ ...x, postOffice: list.length === 1 ? list[0]!.name : "" }));
+    }).catch(() => { if (active) setPinState("error"); });
+    return () => { active = false; };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [f.pincode, editing]);
   const history = pr.phone ? state.orders.filter((o) => o.phone === pr.phone) : [];
   const authValid = isFullPhone(auth.phone) && auth.password.length >= 6 && (mode === "login" || (auth.name.trim() && agree));
 
@@ -643,13 +659,25 @@ function ProfileSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (o:
             </div>
             {!editing ? <div className="flex items-start gap-3">
               <MapPin className="mt-1 size-5 shrink-0 text-accent" />
-              <div className="min-w-0"><p className="text-xs text-muted-foreground">{tr("पहुँचाने का पता", "Delivery address")}</p><p className="mt-1 break-words font-semibold">{pr.landmark || tr("नक्शे पर घर नहीं चुना गया", "Home not set on map")}</p></div>
+              <div className="min-w-0"><p className="text-xs text-muted-foreground">{tr("पहुँचाने का पता", "Delivery address")}</p><p className="mt-1 break-words font-semibold">{fullAddress(pr) || tr("पता नहीं भरा गया", "Address not added")}</p></div>
             </div> : <div className="grid gap-4">
             <div className="grid gap-1.5"><Label htmlFor="pf-nm">{tr("नाम", "Name")}</Label><Input className="h-11 rounded-lg bg-card" id="pf-nm" value={f.name} onChange={(e) => set("name", e.target.value)} /></div>
             <div className="grid gap-1.5"><Label htmlFor="pf-ph">{tr("मोबाइल नंबर", "Mobile number")}</Label><PhoneInput id="pf-ph" value={f.phone} disabled /></div>
             <div className="grid gap-1.5"><Label>{tr("नक्शे पर घर चुनिए", "Pick your home on the map")}</Label>
-            <MapPicker value={undefined} onChange={(p) => { if (p.address) set("landmark", p.address); }} /></div>
-            <div className="grid gap-1.5"><Label htmlFor="pf-lm">{tr("पूरा पता / पहचान", "Full address / landmark")}</Label><Input className="h-11 rounded-lg bg-card" id="pf-lm" placeholder={tr("हनुमान मंदिर के पीछे, नीला फाटक", "Behind Hanuman Temple, blue gate")} value={f.landmark} onChange={(e) => set("landmark", e.target.value)} /></div>
+            <MapPicker value={undefined} onChange={(p) => { if (p.address) set("mapAddress", p.address); }} /></div>
+            <div className="grid gap-1.5"><Label htmlFor="pf-auto">{tr("नक्शे से मिला पता", "Address from map")} *</Label><Input className="h-11 rounded-lg bg-muted/40" id="pf-auto" placeholder={tr("नक्शे पर पिन लगाइए या मेरी जगह दबाइए", "Place the pin or press My location")} value={f.mapAddress ?? ""} onChange={(e) => set("mapAddress", e.target.value)} /></div>
+            <div className="grid gap-1.5"><Label htmlFor="pf-lm">{tr("पूरा पता / पहचान (खुद लिखिए)", "Full address / landmark (write yourself)")} *</Label><Textarea className="min-h-20 rounded-lg bg-card" id="pf-lm" placeholder={tr("मकान नंबर, गली, हनुमान मंदिर के पीछे, नीला फाटक", "House no., street, behind Hanuman Temple, blue gate")} value={f.landmark} onChange={(e) => set("landmark", e.target.value)} /></div>
+            <div className="grid grid-cols-[minmax(0,7rem)_minmax(0,1fr)] gap-3">
+              <div className="grid gap-1.5"><Label htmlFor="pf-pin">{tr("पिन कोड", "PIN code")} *</Label><Input className="h-11 rounded-lg bg-card" id="pf-pin" inputMode="numeric" maxLength={6} placeholder="845401" value={f.pincode ?? ""} onChange={(e) => set("pincode", e.target.value.replace(/\D/g, "").slice(0, 6))} /></div>
+              <div className="grid min-w-0 gap-1.5"><Label htmlFor="pf-po">{tr("डाकघर / इलाका", "Post office / area")} *</Label>
+                <select id="pf-po" className="h-11 w-full min-w-0 rounded-lg border bg-card px-3 text-sm disabled:opacity-60" disabled={!offices.length} value={f.postOffice ?? ""} onChange={(e) => set("postOffice", e.target.value)}>
+                  <option value="">{pinState === "loading" ? tr("खोज रहे हैं…", "Searching…") : offices.length ? tr("इलाका चुनिए", "Choose area") : tr("पहले पिन कोड भरिए", "Enter PIN code first")}</option>
+                  {offices.map((o) => <option key={o.name} value={o.name}>{o.name}</option>)}
+                </select></div>
+            </div>
+            {offices.length > 0 && <p className="-mt-2 text-xs text-muted-foreground">{offices[0]!.district}, {offices[0]!.state}</p>}
+            {pinState === "none" && <p className="-mt-2 text-xs text-destructive">{tr("यह पिन कोड नहीं मिला।", "This PIN code was not found.")}</p>}
+            {pinState === "error" && <p className="-mt-2 text-xs text-destructive">{tr("इलाके नहीं मिल पाए, फिर कोशिश कीजिए।", "Couldn't fetch areas, please try again.")}</p>}
             <Button className="h-11 rounded-lg" disabled={!valid || busy} onClick={async () => {
               if (!uid) return; setBusy(true); const { error } = await saveProfile(uid, f); setBusy(false);
               if (error) { toast.error(tr("सहेज नहीं पाए, फिर कोशिश कीजिए।", "Couldn't save, please try again.")); return; }

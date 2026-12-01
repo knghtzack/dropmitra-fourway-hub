@@ -30,7 +30,7 @@ export interface Settlement { id: string; kind: "partner_payout" | "rider_cash_h
 export interface SupportMessage { id: string; sender: "customer" | "admin"; text: string; at: number }
 export interface SupportThread { id: string; topic: string; name: string; messages: SupportMessage[] }
 
-export interface Profile { name: string; phone: string; zoneId: string; landmark: string }
+export interface Profile { name: string; phone: string; zoneId: string; landmark: string; mapAddress?: string; pincode?: string; postOffice?: string }
 export interface DMState {
   zones: Zone[]; shops: Shop[]; products: Product[]; orders: Order[]; parchis: Parchi[];
   settlements: Settlement[]; rainSurge: boolean; riderOnDuty: boolean; codLimit: number;

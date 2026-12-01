@@ -7,7 +7,7 @@ export const accountClient = dmDb;
 /** Phone + password accounts: Supabase Auth needs an email, so each 10-digit phone maps to a fixed internal address. */
 export const phoneToEmail = (phone: string) => `${phone}@phone.dropmitra.app`;
 
-export type AccountProfile = { name: string; phone: string; zoneId: string; landmark: string };
+export type AccountProfile = { name: string; phone: string; zoneId: string; landmark: string; mapAddress?: string; pincode?: string; postOffice?: string };
 
 /** Do not create unreachable accounts while synthetic phone emails need confirmation. */
 export async function signUpAccount(name: string, phone: string, password: string) {
@@ -38,13 +38,13 @@ export function useSession() {
 }
 
 export async function loadProfile(userId: string): Promise<AccountProfile | null> {
-  const { data, error } = await accountClient.from("profiles").select("name, phone, zone_id, landmark").eq("id", userId).maybeSingle();
+  const { data, error } = await accountClient.from("profiles").select("name, phone, zone_id, landmark, map_address, pincode, post_office").eq("id", userId).maybeSingle();
   if (error) throw error;
-  return data ? { name: String(data.name), phone: String(data.phone), zoneId: String(data.zone_id), landmark: String(data.landmark) } : null;
+  return data ? { name: String(data.name), phone: String(data.phone), zoneId: String(data.zone_id), landmark: String(data.landmark), mapAddress: String(data.map_address ?? ''), pincode: String(data.pincode ?? ''), postOffice: String(data.post_office ?? '') } : null;
 }
 
 export async function saveProfile(userId: string, p: AccountProfile) {
-  return accountClient.from("profiles").upsert({ id: userId, name: p.name, phone: p.phone, zone_id: p.zoneId, landmark: p.landmark, updated_at: new Date().toISOString() });
+  return accountClient.from("profiles").upsert({ id: userId, name: p.name, phone: p.phone, zone_id: p.zoneId, landmark: p.landmark, map_address: p.mapAddress ?? '', pincode: p.pincode ?? '', post_office: p.postOffice ?? '', updated_at: new Date().toISOString() });
 }
 
 export async function loadOrCreateProfile(user: User): Promise<AccountProfile> {
