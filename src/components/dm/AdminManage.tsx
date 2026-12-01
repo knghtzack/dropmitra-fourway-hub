@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { useDM, statusLabel, paymentLabel, type OrderStatus, type Product, type Shop } from "@/lib/store";
 import { rupee } from "@/lib/pricing";
+import { isShopOpen } from "@/lib/shopHours";
 
 const uid = (p: string) => `${p}${Math.random().toString(36).slice(2, 8)}`;
 const fmt = (t: number) => new Date(t).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" });
@@ -57,6 +58,11 @@ function ShopRow({ shop }: { shop: Shop }) {
   return <div className={`${card} space-y-2`}>
     <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2"><Input aria-label="Shop name" value={shop.name} onChange={(e) => set({ name: e.target.value })} /><label className="flex items-center gap-2 text-sm">Open<Switch checked={shop.open} onCheckedChange={(v) => set({ open: v })} /></label></div>
     <div className="grid grid-cols-2 gap-2"><Input aria-label="Shop address" value={shop.address} onChange={(e) => set({ address: e.target.value })} /><Input aria-label="Shop phone" value={shop.phone} onChange={(e) => set({ phone: e.target.value.replace(/\D/g, "").slice(0, 10) })} /></div>
+    <div className="grid grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)_auto] items-center gap-2 text-sm"><span className="text-muted-foreground">Hours</span>
+      <Input type="time" aria-label={`${shop.name} opens at`} value={shop.opensAt ?? ""} onChange={(e) => set({ opensAt: e.target.value })} />
+      <Input type="time" aria-label={`${shop.name} closes at`} value={shop.closesAt ?? ""} onChange={(e) => set({ closesAt: e.target.value })} />
+      <span className={isShopOpen(shop) ? "font-semibold text-success" : "font-semibold text-destructive"}>{isShopOpen(shop) ? "Open now" : "Closed now"}</span></div>
+    <p className="text-xs text-muted-foreground">Leave hours empty to stay open all day. Customers can order only while open.</p>
     <div className="flex items-center justify-between text-xs text-muted-foreground"><span>{shop.type === "food" ? "Restaurant" : "Grocery"} · {count} products · ★ {shop.rating}</span>
       <Button size="sm" variant="ghost" aria-label={`Delete ${shop.name}`} onClick={() => { if (state.orders.some((o) => o.sub[shop.id] && o.status !== "DELIVERED" && o.status !== "CANCELLED")) { toast.error("This shop has active orders"); return; } if (confirm(`Delete ${shop.name} and its products?`)) update((s) => ({ ...s, shops: s.shops.filter((x) => x.id !== shop.id), products: s.products.filter((p) => p.shopId !== shop.id) })); }}><Trash2 className="size-4" /></Button></div>
   </div>;

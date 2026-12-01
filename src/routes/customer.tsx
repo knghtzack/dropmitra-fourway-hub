@@ -13,6 +13,7 @@ import { lookupPincode, fullAddress, type PostOffice } from "@/lib/pincode";
 import { VoiceRecorder } from "@/components/dm/VoiceRecorder";
 import { PhoneInput } from "@/components/dm/PhoneInput";
 import { useDM, type CartLine, type Order } from "@/lib/store";
+import { isShopOpen } from "@/lib/shopHours";
 import { allowedPayments, codToCollect, GROCERY_MOV, quote, rupee, type PaymentMode, nextReward } from "@/lib/pricing";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -158,14 +159,14 @@ function CustomerPage() {
       {view === "home" && (
         <>
       <PromoBanners tab={tab} onPick={(t) => { setTab(t); setShopSel(null); setCat(null); }} />
-      <FlashDeals products={state.products.filter((p) => shopOf(p.shopId)?.type === tab && shopOf(p.shopId)?.open)} onOpen={setDetail} qty={qty} setQty={setQty} />
+      <FlashDeals products={state.products.filter((p) => shopOf(p.shopId)?.type === tab && (() => { const x = shopOf(p.shopId); return !!x && isShopOpen(x); })())} onOpen={setDetail} qty={qty} setQty={setQty} />
       <h2 className="mt-5 font-display text-xl font-bold">{tab === "food" ? tr("भोजनालय", "Restaurants") : tr("किराना दुकानें", "Grocery Shops")}</h2>
       <div className="mt-2 flex gap-2 overflow-x-auto pb-1">
         {state.shops.filter((sh) => sh.type === tab).map((sh) => (
           <button key={sh.id} onClick={() => setShopSel(shopSel === sh.id ? null : sh.id)}
-            className={cn("min-w-44 shrink-0 rounded-xl border bg-card p-3 text-left", shopSel === sh.id && "border-primary bg-secondary", !sh.open && "opacity-50")}>
+            className={cn("min-w-44 shrink-0 rounded-xl border bg-card p-3 text-left", shopSel === sh.id && "border-primary bg-secondary", !isShopOpen(sh) && "opacity-50")}>
             <div className="truncate font-semibold">{tx(sh.name)}</div>
-            <div className="text-sm text-muted-foreground">{tx(sh.address)}{!sh.open && tr(" · बंद", " · Closed")}</div>
+            <div className="text-sm text-muted-foreground">{tx(sh.address)}{!isShopOpen(sh) && tr(" · बंद", " · Closed")}</div>
             <Rating r={sh.rating} n={sh.ratingCount} />
           </button>
         ))}
@@ -198,7 +199,7 @@ function CustomerPage() {
         {list.length === 0 && <p className="py-8 text-center text-muted-foreground">{tr("कुछ नहीं मिला। कोई दूसरा नाम खोजिए।", "Nothing found. Try another name.")}</p>}
         {list.map((p) => {
           const sh = shopOf(p.shopId);
-          const off = !p.inStock || !sh?.open;
+          const off = !p.inStock || !sh || !isShopOpen(sh);
           return (
             <div key={p.id} data-testid={`product-${p.id}`} className={cn("grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-xl border bg-card p-3", off && "opacity-50")}>
               <button type="button" onClick={() => setDetail(p.id)} aria-label={tx(p.name)} className="shrink-0">
@@ -214,7 +215,7 @@ function CustomerPage() {
                 {tab === "food" ? <Rating r={p.rating} n={p.ratingCount} /> : sh && <Rating r={sh.rating} n={sh.ratingCount} label={tr("विक्रेता", "Seller")} />}
                 <div className="mt-1"><b>{rupee(p.appPrice)}</b> {p.mrp > p.appPrice && <s className="text-sm text-muted-foreground">{rupee(p.mrp)}</s>}</div>
               </button>
-              {off ? <span className="text-sm">{sh?.open ? tr("सामान ख़त्म", "Out of stock") : tr("दुकान बंद", "Shop closed")}</span>
+              {off ? <span className="text-sm">{sh && isShopOpen(sh) ? tr("सामान ख़त्म", "Out of stock") : tr("दुकान बंद", "Shop closed")}</span>
                 : qty(p.id) === 0 ? <Button onClick={() => setQty(p.id, 1)}>{tr("जोड़ें", "Add")}</Button>
                 : <div className="flex items-center gap-2 rounded-md border">
                     <Button size="icon" variant="ghost" onClick={() => setQty(p.id, qty(p.id) - 1)} aria-label={tr("कम करें", "Decrease")}><Minus className="size-4" /></Button>
@@ -245,7 +246,7 @@ function CustomerPage() {
       <ProfileSheet open={profileOpen} onOpenChange={setProfileOpen} />
       {(() => {
         const dp = state.products.find((x) => x.id === detail); const ds = dp && shopOf(dp.shopId);
-        const dOff = !dp?.inStock || !ds?.open;
+        const dOff = !dp?.inStock || !ds || !isShopOpen(ds);
         return (
           <Sheet open={!!dp} onOpenChange={(o) => !o && setDetail(null)}>
             <SheetContent side="bottom" className="max-h-[90vh] overflow-y-auto rounded-t-2xl">
@@ -260,7 +261,7 @@ function CustomerPage() {
                 {ds?.type === "food" ? <Rating r={dp.rating} n={dp.ratingCount} /> : ds && <Rating r={ds.rating} n={ds.ratingCount} label={tr("विक्रेता", "Seller")} />}
                 <div className="mt-2 flex items-baseline gap-2"><b className="font-display text-2xl">{rupee(dp.appPrice)}</b>{dp.mrp > dp.appPrice && <><s className="text-muted-foreground">{rupee(dp.mrp)}</s><span className="text-sm font-semibold text-success">{tr(`${rupee(dp.mrp - dp.appPrice)} की बचत`, `Save ${rupee(dp.mrp - dp.appPrice)}`)}</span></>}</div>
                 <div className="mt-4 pb-2">
-                  {dOff ? <p className="text-center">{ds?.open ? tr("सामान ख़त्म", "Out of stock") : tr("दुकान बंद", "Shop closed")}</p>
+                  {dOff ? <p className="text-center">{ds && isShopOpen(ds) ? tr("सामान ख़त्म", "Out of stock") : tr("दुकान बंद", "Shop closed")}</p>
                     : qty(dp.id) === 0 ? <Button className="w-full" size="lg" onClick={() => setQty(dp.id, 1)}>{tr("थैले में जोड़ें", "Add to cart")}</Button>
                     : <div className="flex items-center justify-between rounded-md border">
                         <Button size="icon" variant="ghost" onClick={() => setQty(dp.id, qty(dp.id) - 1)} aria-label={tr("कम करें", "Decrease")}><Minus className="size-4" /></Button>

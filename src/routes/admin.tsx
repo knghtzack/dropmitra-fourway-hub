@@ -1,30 +1,59 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { Shell, Stat } from "@/components/dm/Shell";
+import { Logo } from "@/components/dm/Shell";
+import { BarChart3, Bell, ClipboardList, FileText, Gauge, LogOut, MapPin, MessageCircle, Package, Settings, Star, Store, Tags, Truck, Users, Volume2, VolumeX, Wallet } from "lucide-react";
+import { AdminOverview, AdminReviews } from "@/components/dm/AdminInsights";
 import { useDM, statusLabel, paymentLabel, type Order, type CartLine } from "@/lib/store";
 import { partnerPayables, riderHisaab } from "@/lib/hisaab";
 import { rupee } from "@/lib/pricing";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 import { DeliveryControls } from "@/components/dm/DeliveryControls";
 import { StockResolution } from "@/components/dm/StockResolution";
 import { CANCEL_WINDOW_MS } from "@/lib/orderWorkflow";
 import { useSiren } from "@/components/dm/useSiren";
 import { AdminSupportInbox } from "@/components/dm/SupportChat";
-import { AdminGate } from "@/components/dm/AdminGate";
+import { AdminGate, adminSignOut } from "@/components/dm/AdminGate";
 import { AdminCustomers, AdminOrders, AdminProducts, AdminReports, AdminShops } from "@/components/dm/AdminManage";
 
+type SectionId = "overview" | "dispatch" | "orders" | "parchi" | "support" | "shops" | "products" | "catalog" | "reviews" | "customers" | "reports" | "settle" | "delivery" | "city";
+const GROUPS: { title: string; items: { id: SectionId; label: string; icon: typeof Gauge; hint: string }[] }[] = [
+  { title: "Operations", items: [
+    { id: "overview", label: "Overview", icon: Gauge, hint: "Today at a glance, analytics and alerts" },
+    { id: "dispatch", label: "Live Dispatch", icon: Truck, hint: "Every running order, from new to delivered" },
+    { id: "orders", label: "All Orders", icon: ClipboardList, hint: "Search, inspect and cancel orders" },
+    { id: "parchi", label: "Grocery Lists", icon: FileText, hint: "Bill the handwritten lists customers send" },
+    { id: "support", label: "Support Chat", icon: MessageCircle, hint: "Reply to customer messages" },
+  ] },
+  { title: "Catalogue", items: [
+    { id: "shops", label: "Shops & Hours", icon: Store, hint: "Add shops, opening hours and open/close" },
+    { id: "products", label: "Products", icon: Package, hint: "Add items, stock and bestsellers" },
+    { id: "catalog", label: "Prices & Markup", icon: Tags, hint: "Partner price, app price and MRP" },
+    { id: "reviews", label: "Ratings & Reviews", icon: Star, hint: "Shop and product ratings" },
+  ] },
+  { title: "People & Money", items: [
+    { id: "customers", label: "Customers", icon: Users, hint: "Everyone who ordered, by mobile number" },
+    { id: "reports", label: "Reports", icon: BarChart3, hint: "Sales, payouts and top products" },
+    { id: "settle", label: "Night Settlement", icon: Wallet, hint: "Rider cash and partner payouts at 10 PM" },
+  ] },
+  { title: "Settings", items: [
+    { id: "delivery", label: "Delivery & Locations", icon: MapPin, hint: "Store locations, fuel price, cart discounts" },
+    { id: "city", label: "City Controls", icon: Settings, hint: "Zones, rain surge and announcements" },
+  ] },
+];
+const ALL = GROUPS.flatMap((g) => g.items);
+
 export const Route = createFileRoute("/admin")({
+  validateSearch: (s: Record<string, unknown>): { tab?: string } => (typeof s["tab"] === "string" ? { tab: s["tab"] } : {}),
   head: () => ({
     meta: [
-      { title: "DropMitra Super Admin — Dispatch aur Hisaab" },
-      { name: "description", content: "Live dispatch board, parchi builder, catalog markup aur raat ka settlement." },
-      { property: "og:title", content: "DropMitra Super Admin" },
-      { property: "og:description", content: "Shehar ka poora delivery control ek jagah." },
+      { title: "DropMitra Admin — Operations, Analytics & Settings" },
+      { name: "description", content: "Run DropMitra: live dispatch, shops, products, ratings, analytics and settlement in one place." },
+      { property: "og:title", content: "DropMitra Admin" },
+      { property: "og:description", content: "The full DropMitra management panel." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -38,40 +67,70 @@ function AdminPage() {
 
 function AdminScreen() {
   const { state } = useDM();
+  const { tab } = Route.useSearch();
+  const navigate = Route.useNavigate();
+  const section = ALL.find((i) => i.id === tab) ?? ALL[0]!;
+  const go = (id: string) => void navigate({ to: ".", search: { tab: id } });
   const [sound, setSound] = useState(false);
   const rejected = state.orders.filter((o) => o.status === "REJECTED_BY_PARTNER");
   useSiren(rejected.length > 0, sound, rejected.map((o) => o.id).sort().join(","));
-  const today = state.orders.filter((o) => o.status === "DELIVERED");
+  const badge: Partial<Record<SectionId, number>> = {
+    dispatch: state.orders.filter((o) => o.status !== "DELIVERED" && o.status !== "CANCELLED").length,
+    parchi: state.parchis.filter((p) => p.status === "NEW").length,
+    support: state.supportThreads.filter((t) => t.messages.at(-1)?.sender === "customer").length,
+  };
+  const nav = (mobile?: boolean) => <nav aria-label="Admin sections" className={mobile ? "flex gap-1 overflow-x-auto pb-1" : "space-y-4"}>
+    {GROUPS.map((g) => <div key={g.title} className={mobile ? "contents" : ""}>
+      {!mobile && <div className="px-3 pb-1 text-xs font-bold uppercase tracking-wide text-muted-foreground">{g.title}</div>}
+      {g.items.map((i) => {
+        const on = i.id === section.id; const n = badge[i.id] ?? 0;
+        return <button key={i.id} onClick={() => go(i.id)} aria-current={on ? "page" : undefined}
+          className={cn("flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium", mobile ? "border" : "w-full", on ? "bg-primary text-primary-foreground" : "hover:bg-muted")}>
+          <i.icon className="size-4 shrink-0" /><span className={mobile ? "whitespace-nowrap" : "min-w-0 flex-1 truncate text-left"}>{i.label}</span>
+          {n > 0 && <span className={cn("rounded-full px-1.5 text-xs font-bold", on ? "bg-primary-foreground text-primary" : "bg-destructive text-destructive-foreground")}>{n}</span>}
+        </button>;
+      })}
+    </div>)}
+  </nav>;
   return (
-    <Shell wide app="Admin">
-      <Button variant="outline" className="mb-3" disabled={sound} onClick={() => setSound(true)}>{sound ? "Stock alert sound enabled" : "Enable stock alert sound"}</Button>
-      {rejected.length > 0 && <div role="alert" className="mb-4 border-l-4 border-destructive bg-destructive-soft p-3 font-semibold text-destructive">{rejected.length} stock rejection(s) — call the customer to arrange a swap or demo refund.</div>}
-      <div className="mb-4 grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Stat k="Aaj ke orders" v={String(state.orders.length)} />
-        <Stat k="Delivered" v={String(today.length)} />
-        <Stat k="GMV" v={rupee(today.reduce((s, o) => s + o.grandTotal, 0))} />
-        <Stat k="DropMitra net profit" v={rupee(today.reduce((s, o) => s + o.profit, 0))} />
+    <div className="min-h-screen bg-muted/40">
+      <header className="sticky top-0 z-30 border-b bg-card/95 backdrop-blur">
+        <div className="mx-auto grid max-w-[1400px] grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-2">
+          <Logo app="Admin" />
+          <div className="flex items-center gap-2">
+            <Button size="sm" variant={rejected.length ? "destructive" : "ghost"} className="relative" aria-label={`${rejected.length} stock alerts`} onClick={() => go("dispatch")}>
+              <Bell className="size-4" />{rejected.length > 0 && <span className="font-bold">{rejected.length}</span>}
+            </Button>
+            <Button size="sm" variant="ghost" aria-label={sound ? "Alert sound on" : "Turn on alert sound"} aria-pressed={sound} onClick={() => setSound(!sound)}>
+              {sound ? <Volume2 className="size-4" /> : <VolumeX className="size-4" />}<span className="hidden sm:inline">{sound ? "Sound on" : "Sound off"}</span>
+            </Button>
+            <Button size="sm" variant="outline" onClick={adminSignOut}><LogOut className="size-4" /><span className="hidden sm:inline">Log out</span></Button>
+          </div>
+        </div>
+        <div className="px-4 pb-2 lg:hidden">{nav(true)}</div>
+      </header>
+      <div className="mx-auto grid max-w-[1400px] gap-6 px-4 py-5 lg:grid-cols-[220px_minmax(0,1fr)]">
+        <aside className="hidden lg:block"><div className="sticky top-20">{nav()}</div></aside>
+        <main className="min-w-0">
+          {rejected.length > 0 && <div role="alert" className="mb-4 rounded-xl border-l-4 border-destructive bg-destructive-soft p-3 font-semibold text-destructive">{rejected.length} stock rejection(s) — call the customer to arrange a swap or demo refund.{section.id !== "dispatch" && <button className="ml-2 underline" onClick={() => go("dispatch")}>Open dispatch</button>}</div>}
+          <div className="mb-4"><h1 className="font-display text-2xl font-bold">{section.label}</h1><p className="text-sm text-muted-foreground">{section.hint}</p></div>
+          {section.id === "overview" && <AdminOverview go={go} />}
+          {section.id === "dispatch" && <Kanban />}
+          {section.id === "orders" && <AdminOrders />}
+          {section.id === "parchi" && <ParchiBuilder />}
+          {section.id === "support" && <AdminSupportInbox />}
+          {section.id === "shops" && <AdminShops />}
+          {section.id === "products" && <AdminProducts />}
+          {section.id === "catalog" && <Catalog />}
+          {section.id === "reviews" && <AdminReviews />}
+          {section.id === "customers" && <AdminCustomers />}
+          {section.id === "reports" && <AdminReports />}
+          {section.id === "settle" && <Settlement />}
+          {section.id === "delivery" && <DeliveryControls />}
+          {section.id === "city" && <City />}
+        </main>
       </div>
-      <Tabs defaultValue="dispatch">
-        <TabsList className="flex w-full overflow-x-auto">
-          <TabsTrigger value="dispatch">Live Dispatch</TabsTrigger><TabsTrigger value="orders">All Orders</TabsTrigger><TabsTrigger value="shops">Shops</TabsTrigger><TabsTrigger value="products">Products</TabsTrigger><TabsTrigger value="customers">Customers</TabsTrigger><TabsTrigger value="reports">Reports</TabsTrigger><TabsTrigger value="parchi">Parchi Builder ({state.parchis.filter((p) => p.status === "NEW").length})</TabsTrigger>
-          <TabsTrigger value="catalog">Catalog & Markup</TabsTrigger><TabsTrigger value="delivery">Store Locations & Delivery</TabsTrigger><TabsTrigger value="settle">Raat 10 Baje Hisaab</TabsTrigger><TabsTrigger value="city">City Controls</TabsTrigger>
-          <TabsTrigger value="support">Support Chat</TabsTrigger>
-        </TabsList>
-        <TabsContent value="dispatch"><Kanban /></TabsContent>
-        <TabsContent value="orders"><AdminOrders /></TabsContent>
-        <TabsContent value="shops"><AdminShops /></TabsContent>
-        <TabsContent value="products"><AdminProducts /></TabsContent>
-        <TabsContent value="customers"><AdminCustomers /></TabsContent>
-        <TabsContent value="reports"><AdminReports /></TabsContent>
-        <TabsContent value="parchi"><ParchiBuilder /></TabsContent>
-        <TabsContent value="catalog"><Catalog /></TabsContent>
-        <TabsContent value="delivery"><DeliveryControls /></TabsContent>
-        <TabsContent value="settle"><Settlement /></TabsContent>
-        <TabsContent value="city"><City /></TabsContent>
-        <TabsContent value="support"><AdminSupportInbox /></TabsContent>
-      </Tabs>
-    </Shell>
+    </div>
   );
 }
 
@@ -135,7 +194,7 @@ function ParchiBuilder() {
   const [cart, setCart] = useState<Record<string, CartLine[]>>({});
   const [phone, setPhone] = useState<Record<string, string>>({});
   const grocery = state.products.filter((p) => state.shops.find((s) => s.id === p.shopId)?.type === "grocery");
-  if (state.parchis.length === 0) return <p className="py-8 text-center text-muted-foreground">Abhi koi parchi nahi aayi.</p>;
+  if (state.parchis.length === 0) return <p className="py-8 text-center text-muted-foreground">No grocery lists yet.</p>;
   return (
     <div className="grid gap-4 md:grid-cols-2">
       {state.parchis.map((p) => {

@@ -3,6 +3,8 @@ import { accountClient, phoneToEmail, useSession } from "@/lib/account";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
+export const adminSignOut = () => void accountClient.auth.signOut();
+
 /** Admin screens render only for a signed-in account holding the admin role in public.user_roles. */
 export function AdminGate({ children }: { children: ReactNode }) {
   const { session, ready } = useSession();
@@ -40,13 +42,7 @@ export function AdminGate({ children }: { children: ReactNode }) {
   }
 
   if (session && isAdmin) {
-    return <>
-      <div className="flex items-center justify-end gap-3 border-b bg-card px-4 py-2 text-sm">
-        <span className="min-w-0 truncate text-muted-foreground">Admin signed in</span>
-        <Button size="sm" variant="outline" onClick={signOut}>Log out</Button>
-      </div>
-      {children}
-    </>;
+    return <>{children}</>;
   }
 
   return (

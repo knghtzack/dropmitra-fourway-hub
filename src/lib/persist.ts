@@ -43,6 +43,8 @@ export const shopFrom = (r: Row): Shop => {
   };
   const location = r["location"];
   if (location && typeof location === "object") shop.location = location as Coordinate;
+  if (typeof r["opens_at"] === "string" && r["opens_at"]) shop.opensAt = r["opens_at"];
+  if (typeof r["closes_at"] === "string" && r["closes_at"]) shop.closesAt = r["closes_at"];
   return shop;
 };
 
@@ -81,6 +83,8 @@ const shopRow = (s: Shop, sort: number): Row => ({
   rating: s.rating,
   rating_count: s.ratingCount,
   location: s.location ?? null,
+  opens_at: s.opensAt ?? null,
+  closes_at: s.closesAt ?? null,
   sort,
 });
 

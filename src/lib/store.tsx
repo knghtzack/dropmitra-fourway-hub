@@ -5,7 +5,7 @@ import { loadRemote, saveRemote } from "./persist";
 import { deliveryRouteKey, validCoordinate, type Coordinate } from "./delivery";
 import { acceptPartnerOrder, cancelCustomerOrder, deriveOrderStatus, rejectPartnerOrder, swapRejectedItem } from "./orderWorkflow";
 
-export interface Shop { id: string; name: string; type: ShopType; address: string; open: boolean; phone: string; rating: number; ratingCount: number; location?: Coordinate }
+export interface Shop { id: string; name: string; type: ShopType; address: string; open: boolean; phone: string; rating: number; ratingCount: number; location?: Coordinate; opensAt?: string; closesAt?: string }
 export interface Product {
   id: string; shopId: string; category: string; name: string; tags: string;
   basePrice: number; appPrice: number; mrp: number; veg: boolean; inStock: boolean; bestseller?: boolean; rating: number; ratingCount: number;
