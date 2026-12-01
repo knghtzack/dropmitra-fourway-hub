@@ -16,7 +16,7 @@
 - [ ] Link social icons to profiles — waiting for the user's profile URLs.
 
 # User-managed database migration
-- [ ] Prepare the destination connection — waiting for its public publishable key.
-- [ ] Transfer and verify existing accounts and profiles before switching the app.
+- [x] Record destination URL and public key; verify the destination accepts the key without switching the running app.
+- [ ] Transfer and verify existing accounts and profiles before switching the app — waiting for the current database export; destination profiles are not yet available.
 - [ ] Move browser-local shops, products, orders and support chat to persistent storage with role-based access.
 - [ ] Verify customer sign-in and each role's workflows against the destination before retiring the current backend.
