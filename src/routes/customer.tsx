@@ -13,7 +13,6 @@ import { useDM, type CartLine, type Order } from "@/lib/store";
 import { allowedPayments, codToCollect, GROCERY_MOV, quote, rupee, type PaymentMode } from "@/lib/pricing";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
@@ -320,7 +319,7 @@ function Checkout({ open, onOpenChange, cart, setQty, zoneId, here, onPlaced }: 
     if (!open) return;
     const pr = state.profile;
     setName((v) => v || pr.name); setPhone((v) => v || pr.phone); setLandmark((v) => v || pr.landmark);
-  }, [open, state.profile]); const [note, setNote] = useState("");
+  }, [open, state.profile]);
   const [voice, setVoice] = useState<string>();
   const [pin, setPin] = useState<Pin>();
   useEffect(() => { if (here) setPin(here); }, [here]);
@@ -347,7 +346,7 @@ function Checkout({ open, onOpenChange, cart, setQty, zoneId, here, onPlaced }: 
   const mode = allowed.includes(pay) ? pay : allowed[0]!;
   const valid = name.trim() && isFullPhone(phone) && landmark.trim() && !qt.groceryBelowMov && (!distanceConfigured || Boolean(distance));
   const place = () => {
-    const n = actions.placeOrder({ cart, zoneId, customerName: name, phone, landmark, payment: mode, ...(pin ? { pin } : {}), ...(voice ? { voiceNote: voice } : {}), ...(note ? { customNote: note } : {}), ...(distance && routeKey ? { deliveryRoute: { key: routeKey, distanceKm: distance.distanceKm } } : {}) });
+    const n = actions.placeOrder({ cart, zoneId, customerName: name, phone, landmark, payment: mode, ...(pin ? { pin } : {}), ...(voice ? { voiceNote: voice } : {}), ...(distance && routeKey ? { deliveryRoute: { key: routeKey, distanceKm: distance.distanceKm } } : {}) });
     if (!n) { toast.error(tr("ऑर्डर नहीं हो पाया। पता और पहुँचाने का शुल्क फिर जाँचें।", "Order not placed. Check the address and delivery quote again.")); return; }
     toast.success(mode === "UPI_PREPAID" ? tr("यूपीआई भुगतान सफल! ऑर्डर दुकान को भेज दिया।", "UPI payment successful! Order sent to the shop.") : tr("ऑर्डर हो गया! दुकान को भेज दिया।", "Order placed! Sent to the shop."));
     if (n) onPlaced(n);
@@ -418,7 +417,6 @@ function Checkout({ open, onOpenChange, cart, setQty, zoneId, here, onPlaced }: 
             <Label>{tr("नक्शे पर घर", "Home on map")}</Label>
             {open && <MapPicker value={pin} onChange={setPin} />}
             <VoiceRecorder value={voice} onChange={setVoice} />
-            <Label htmlFor="nt">{tr("कुछ और चाहिए?", "Need anything else?")}</Label><Textarea id="nt" placeholder={tr("रास्ते से 1 पैकेट पारले-जी या ओडोमॉस ले आना", "Pick up 1 pack of Parle-G or Odomos on the way")} value={note} onChange={(e) => setNote(e.target.value)} />
           </div>
           <div className="space-y-2">
             <Label>{tr("भुगतान", "Payment")}</Label>
