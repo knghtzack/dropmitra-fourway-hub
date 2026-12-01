@@ -10,7 +10,7 @@ import { MapPicker, locateMe, type Pin } from "@/components/dm/MapPicker";
 import { VoiceRecorder } from "@/components/dm/VoiceRecorder";
 import { PhoneInput } from "@/components/dm/PhoneInput";
 import { useDM, type CartLine, type Order } from "@/lib/store";
-import { allowedPayments, codToCollect, FOOD_MOV, GROCERY_MOV, quote, rupee, type PaymentMode } from "@/lib/pricing";
+import { allowedPayments, codToCollect, GROCERY_MOV, quote, rupee, type PaymentMode } from "@/lib/pricing";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -392,7 +392,7 @@ function Checkout({ open, onOpenChange, cart, setQty, zoneId, here, onPlaced }: 
           <section className="space-y-1 rounded-xl border bg-card p-3 text-sm">
             <p className="mb-1 font-bold">{tr("बिल का ब्योरा", "Bill details")}</p>
             <Row k={tr("सामान", "Items")} v={qt.itemsTotal} />
-            <Row k={qt.fee === 15 ? tr(`छोटे ऑर्डर का शुल्क (₹${FOOD_MOV} से कम खाना)`, `Small cart fee (food under ₹${FOOD_MOV})`) : tr("पैकिंग / संभाल", "Packaging / Handling")} v={qt.fee} />
+            <Row k={qt.fee === 15 ? tr("मंच शुल्क", "Platform fee") : tr("पैकिंग / संभाल", "Packaging / Handling")} v={qt.fee} />
             <Row k={`${tr("पहुँचाई", "Delivery")} (${tx(zone.name)}${qt.type === "combined" ? tr(", दो दुकानें", ", combined 2-stop") : ""}${state.rainSurge ? tr(", बारिश", ", rain") : ""})`} v={qt.deliveryFee} />
             <hr className="my-2" />
             <div className="flex justify-between font-display text-xl font-bold"><span>{tr("कुल", "Total")}</span><span>{rupee(qt.grandTotal)}</span></div>
