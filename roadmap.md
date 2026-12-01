@@ -16,6 +16,8 @@
 - [ ] Link social icons to profiles — waiting for the user's profile URLs.
 
 # User-managed database migration
+- [ ] Replace the exposed destination service-role credential — user must invalidate it in their own project's key settings; never use the pasted credential.
+- [x] Confirm preservation of existing accounts rather than starting fresh.
 - [x] Record destination URL and public key; verify the destination accepts the key without switching the running app.
 - [ ] Transfer and verify existing accounts and profiles before switching the app — waiting for the current database export; destination profiles are not yet available.
 - [ ] Move browser-local shops, products, orders and support chat to persistent storage with role-based access.
