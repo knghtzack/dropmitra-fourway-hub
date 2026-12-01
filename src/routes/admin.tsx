@@ -15,6 +15,7 @@ import { StockResolution } from "@/components/dm/StockResolution";
 import { CANCEL_WINDOW_MS } from "@/lib/orderWorkflow";
 import { useSiren } from "@/components/dm/useSiren";
 import { AdminSupportInbox } from "@/components/dm/SupportChat";
+import { AdminCustomers, AdminOrders, AdminProducts, AdminReports, AdminShops } from "@/components/dm/AdminManage";
 
 export const Route = createFileRoute("/admin")({
   head: () => ({
@@ -48,11 +49,16 @@ function AdminPage() {
       </div>
       <Tabs defaultValue="dispatch">
         <TabsList className="flex w-full overflow-x-auto">
-          <TabsTrigger value="dispatch">Live Dispatch</TabsTrigger><TabsTrigger value="parchi">Parchi Builder ({state.parchis.filter((p) => p.status === "NEW").length})</TabsTrigger>
+          <TabsTrigger value="dispatch">Live Dispatch</TabsTrigger><TabsTrigger value="orders">All Orders</TabsTrigger><TabsTrigger value="shops">Shops</TabsTrigger><TabsTrigger value="products">Products</TabsTrigger><TabsTrigger value="customers">Customers</TabsTrigger><TabsTrigger value="reports">Reports</TabsTrigger><TabsTrigger value="parchi">Parchi Builder ({state.parchis.filter((p) => p.status === "NEW").length})</TabsTrigger>
           <TabsTrigger value="catalog">Catalog & Markup</TabsTrigger><TabsTrigger value="delivery">Store Locations & Delivery</TabsTrigger><TabsTrigger value="settle">Raat 10 Baje Hisaab</TabsTrigger><TabsTrigger value="city">City Controls</TabsTrigger>
           <TabsTrigger value="support">Support Chat</TabsTrigger>
         </TabsList>
         <TabsContent value="dispatch"><Kanban /></TabsContent>
+        <TabsContent value="orders"><AdminOrders /></TabsContent>
+        <TabsContent value="shops"><AdminShops /></TabsContent>
+        <TabsContent value="products"><AdminProducts /></TabsContent>
+        <TabsContent value="customers"><AdminCustomers /></TabsContent>
+        <TabsContent value="reports"><AdminReports /></TabsContent>
         <TabsContent value="parchi"><ParchiBuilder /></TabsContent>
         <TabsContent value="catalog"><Catalog /></TabsContent>
         <TabsContent value="delivery"><DeliveryControls /></TabsContent>

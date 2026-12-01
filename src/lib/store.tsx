@@ -191,6 +191,7 @@ function useDMStore() {
     },
     partnerReady: (id: string, shopId: string) => updOrder(id, (o) => ({ ...o, sub: { ...o.sub, [shopId]: { ...o.sub[shopId], status: "READY" } } })),
     forceAccept: (id: string) => updOrder(id, (o) => o.status === "CANCELLED" || o.status === "REJECTED_BY_PARTNER" ? o : ({ ...o, lockedAt: o.lockedAt ?? Date.now(), riderAssigned: true, sub: Object.fromEntries(Object.entries(o.sub).map(([k, v]) => [k, v.status === "PENDING" ? { status: "ACCEPTED" as SubStatus, prepMins: 25 } : v])) })),
+    adminCancel: (id: string) => updOrder(id, (o) => o.status === "DELIVERED" ? o : { ...o, status: "CANCELLED" }),
     assignRider: (id: string) => updOrder(id, (o) => ({ ...o, riderAssigned: true })),
     refund: (id: string) => updOrder(id, (o) => o.status === "REJECTED_BY_PARTNER" ? { ...o, status: "CANCELLED", demoRefund: { amount: o.prepaid, at: Date.now() } } : o),
     riderPick: (id: string, shopId: string) => updOrder(id, (o) => {
