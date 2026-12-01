@@ -41,3 +41,4 @@ use the editor.
 - Distance delivery uses browser-side OSRM road routing through saved stores in catalog order, ending at the customer; route keys prevent stale quotes, and order snapshots preserve the quoted kilometres and fuel price. Missing configuration retains labelled demo zone estimates; configured routing failures block payment rather than fabricate distance.
 - Maps use OpenStreetMap via Leaflet (dynamic import, browser-only) and Nominatim reverse geocoding; user chose OSM over Google Maps.
 - Customer accounts use the owner-managed auth client with phone + password: phone maps to an internal email address in `src/lib/account.ts`; private profiles live in `public.profiles` and are mirrored into the local store for checkout prefill.
+- Admin screen is gated by `AdminGate`: owner-backend sign-in plus `has_role(uid,'admin')` from `public.user_roles`; grant admins by inserting rows there, never via profile fields. Why: roles must not be user-editable.

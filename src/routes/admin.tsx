@@ -15,6 +15,7 @@ import { StockResolution } from "@/components/dm/StockResolution";
 import { CANCEL_WINDOW_MS } from "@/lib/orderWorkflow";
 import { useSiren } from "@/components/dm/useSiren";
 import { AdminSupportInbox } from "@/components/dm/SupportChat";
+import { AdminGate } from "@/components/dm/AdminGate";
 import { AdminCustomers, AdminOrders, AdminProducts, AdminReports, AdminShops } from "@/components/dm/AdminManage";
 
 export const Route = createFileRoute("/admin")({
@@ -32,6 +33,10 @@ export const Route = createFileRoute("/admin")({
 });
 
 function AdminPage() {
+  return <AdminGate><AdminScreen /></AdminGate>;
+}
+
+function AdminScreen() {
   const { state } = useDM();
   const [sound, setSound] = useState(false);
   const rejected = state.orders.filter((o) => o.status === "REJECTED_BY_PARTNER");
