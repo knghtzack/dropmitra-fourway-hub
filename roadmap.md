@@ -23,10 +23,10 @@
 - [x] Prepare private customer profile storage in the destination database and verify owner-only policies.
 - [x] Explain how to download the account-preserving database export and upload it for migration.
 - [x] Skip existing-account restoration per the user's fresh-account choice; leave the old accounts untouched.
-- [ ] Enable usable destination phone/password signup — waiting for the owner to turn off email confirmation; phone aliases cannot receive those emails. Signup is safely blocked without creating an account until that setting changes.
+- [x] Enable usable destination phone/password signup — verified email confirmation is off and email/password signup is enabled; retain the guard if settings change.
 - [x] Move shops, products, orders, parchi, settlements and support chat into the owner's database, with the browser copy kept as an instant cache.
 - [x] Verify a placed order reaches the owner's database and reads back in the customer's order list and the partner queue.
 - [ ] Put role-based access on the stored tables — today any visitor holding the app's public key can read and write them.
 - [x] Link customer sign-in, sign-out, persistent sessions and private profiles to the owner's database for fresh accounts; leave generated clients and old accounts untouched.
 - [x] Test account routing and profile initialization; verify mobile signup protection and desktop login rejection against the actual destination.
-- [ ] Verify successful signup, profile save, reload, sign-out and returning login — blocked by destination email confirmation; no successful real-account flow claimed yet.
+- [x] Verify successful signup, profile initialization and save, session reload, sign-out and returning login from a fresh browser against the owner's backend; five account tests also pass.
