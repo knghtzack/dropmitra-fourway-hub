@@ -91,9 +91,20 @@ export interface PlaceInput { cart: CartLine[]; zoneId: string; customerName: st
 
 const derive = deriveOrderStatus;
 
+export type SyncStatus = "connecting" | "saving" | "saved" | "offline";
+
 function useDMStore() {
   const [state, setState] = useState<DMState>(seed);
   const [loaded, setLoaded] = useState(false);
+  const [syncStatus, setSyncStatus] = useState<SyncStatus>("connecting");
+  const [lastSyncedAt, setLastSyncedAt] = useState<number | null>(null);
+  const stateRef = useRef(state);
+  stateRef.current = state;
+  const lastSaved = useRef<DMState | null>(null);
+  const dirty = useRef(false);
+  const ready = useRef(false);
+  const refreshing = useRef(false);
+
   useEffect(() => {
     const raw = localStorage.getItem(KEY);
     if (raw) try { setState({ ...seed(), ...(JSON.parse(raw) as Partial<DMState>) }); } catch { /* keep seed */ }
@@ -109,41 +120,110 @@ function useDMStore() {
     try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* quota */ }
   }, [state, loaded]);
 
-  // The owner's database is the durable copy: flush whatever this device holds,
-  // then adopt the stored state. Local checkout details stay on the device.
-  const stateRef = useRef(state);
-  stateRef.current = state;
-  const lastSaved = useRef<DMState | null>(null);
-
+  // The owner's database is authoritative once loaded. The browser copy keeps
+  // the UI instant and retains the customer's private checkout profile locally.
   useEffect(() => {
     if (!loaded) return;
     let cancelled = false;
     const local = stateRef.current;
     (async () => {
-      try { await saveRemote(seed(), local); } catch { /* offline: keep the local copy */ }
+      setSyncStatus("connecting");
       const remote = await loadRemote();
       if (cancelled) return;
-      if (remote) {
-        lastSaved.current = remote;
-        setState((s) => ({ ...remote, profile: s.profile }));
-      } else {
+      try {
+        if (remote) {
+          lastSaved.current = remote;
+          setState((s) => ({ ...remote, profile: s.profile }));
+        } else {
+          await saveRemote(seed(), local);
+          lastSaved.current = local;
+        }
+        dirty.current = false;
+        ready.current = true;
+        setLastSyncedAt(Date.now());
+        setSyncStatus("saved");
+      } catch {
         lastSaved.current = local;
+        dirty.current = true;
+        ready.current = true;
+        setSyncStatus("offline");
       }
     })();
     return () => { cancelled = true; };
   }, [loaded]);
 
   useEffect(() => {
-    if (!loaded) return;
+    if (!loaded || !ready.current) return;
     const prev = lastSaved.current ?? seed();
     const target = state;
+    dirty.current = true;
+    setSyncStatus("saving");
     const t = setTimeout(() => {
       saveRemote(prev, target)
-        .then(() => { if (lastSaved.current === prev) lastSaved.current = target; })
-        .catch(() => { /* offline: localStorage still holds the change */ });
+        .then(() => {
+          if (lastSaved.current === prev) lastSaved.current = target;
+          if (stateRef.current === target) {
+            dirty.current = false;
+            setLastSyncedAt(Date.now());
+            setSyncStatus("saved");
+          }
+        })
+        .catch(() => {
+          dirty.current = true;
+          setSyncStatus("offline");
+        });
     }, 500);
     return () => clearTimeout(t);
   }, [state, loaded]);
+
+  const refresh = useCallback(async () => {
+    if (!ready.current || refreshing.current) return;
+    refreshing.current = true;
+    if (dirty.current) {
+      setSyncStatus("saving");
+      try {
+        const target = stateRef.current;
+        await saveRemote(lastSaved.current ?? seed(), target);
+        lastSaved.current = target;
+        dirty.current = false;
+      } catch {
+        setSyncStatus("offline");
+        refreshing.current = false;
+        return;
+      }
+    }
+    const remote = await loadRemote();
+    refreshing.current = false;
+    if (!remote) {
+      setSyncStatus("offline");
+      return;
+    }
+    // Never replace a change made while the network request was in flight.
+    if (dirty.current) {
+      setSyncStatus("saving");
+      return;
+    }
+    if (JSON.stringify(remote) !== JSON.stringify(lastSaved.current)) {
+      lastSaved.current = remote;
+      dirty.current = false;
+      setState((s) => ({ ...remote, profile: s.profile }));
+    }
+    setLastSyncedAt(Date.now());
+    setSyncStatus("saved");
+  }, []);
+
+  useEffect(() => {
+    if (!loaded) return;
+    const timer = window.setInterval(() => { if (!dirty.current) void refresh(); }, 5000);
+    const onFocus = () => { if (!dirty.current) void refresh(); };
+    window.addEventListener("focus", onFocus);
+    window.addEventListener("online", onFocus);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("focus", onFocus);
+      window.removeEventListener("online", onFocus);
+    };
+  }, [loaded, refresh]);
 
   const update = useCallback((fn: (s: DMState) => DMState) => setState(fn), []);
   const updOrder = useCallback((id: string, fn: (o: Order) => Order) =>
@@ -201,7 +281,7 @@ function useDMStore() {
     }),
     riderDeliver: (id: string) => updOrder(id, (o) => ({ ...o, status: "DELIVERED", deliveredAt: Date.now() })),
   };
-  return { state, update, actions, loaded };
+  return { state, update, actions, loaded, syncStatus, lastSyncedAt, refresh };
 }
 
 type Ctx = ReturnType<typeof useDMStore>;

@@ -33,3 +33,10 @@
 # My Account organization
 - [x] Reorganize the account summary, editable details, expandable orders and grouped help links without changing sign-in or pricing.
 - [x] Verify signed-in editing/saving, orders, chat navigation, Hindi/English and phone/desktop layout; account tests pass.
+
+# Partner and Rider working panels
+- [x] Rebuild both panels for mobile and desktop with clear order actions, navigation and useful summaries.
+- [x] Add Partner stock controls, opening hours, order history and correct post-settlement earnings.
+- [x] Add Rider delivery history, cash status, earnings and bonus progress.
+- [x] Add automatic backend refresh, manual retry and visible save/offline status across role screens.
+- [x] Test settlement rules and verify both complete panels at 360px and on desktop; order handoff verified and original order restored.

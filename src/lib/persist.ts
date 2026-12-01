@@ -228,5 +228,10 @@ export async function saveRemote(prev: DMState, next: DMState): Promise<void> {
   jobs.push(...sync("dm_parchis", prev.parchis, next.parchis, parchiRow));
   jobs.push(...sync("dm_settlements", prev.settlements, next.settlements, settlementRow));
   jobs.push(...sync("dm_support_threads", prev.supportThreads, next.supportThreads, threadRow));
-  await Promise.all(jobs);
+  const results = await Promise.all(jobs);
+  for (const result of results) {
+    if (!result || typeof result !== "object" || !("error" in result)) continue;
+    const error = (result as { error?: unknown }).error;
+    if (error) throw error instanceof Error ? error : new Error("The database rejected a change.");
+  }
 }

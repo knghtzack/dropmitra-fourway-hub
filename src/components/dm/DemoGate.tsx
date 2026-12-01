@@ -8,7 +8,7 @@ export const DEMO_LOGINS = {
   rider: { id: "rider", password: "rider123", title: "DropMitra Rider" },
 } as const;
 
-export function DemoGate({ role, children }: { role: keyof typeof DEMO_LOGINS; children: ReactNode }) {
+export function DemoGate({ role, children }: { role: keyof typeof DEMO_LOGINS; children: ReactNode | ((logout: () => void) => ReactNode) }) {
   const cfg = DEMO_LOGINS[role];
   const key = `dm-demo-login-${role}`;
   const [ok, setOk] = useState<boolean | null>(null);
@@ -18,13 +18,11 @@ export function DemoGate({ role, children }: { role: keyof typeof DEMO_LOGINS; c
   useEffect(() => { setOk(sessionStorage.getItem(key) === "1"); }, [key]);
 
   if (ok === null) return <div className="grid min-h-screen place-items-center text-muted-foreground">Loading…</div>;
-  if (ok) return (
-    <>
-      {children}
-      <button onClick={() => { sessionStorage.removeItem(key); setOk(false); }}
-        className="fixed bottom-3 right-3 z-50 rounded-full border bg-card px-3 py-1 text-xs shadow-sm">Log out</button>
-    </>
-  );
+  if (ok) {
+    const logout = () => { sessionStorage.removeItem(key); setOk(false); };
+    if (typeof children === "function") return children(logout);
+    return <>{children}<button onClick={logout} className="fixed bottom-3 right-3 z-50 rounded-full border bg-card px-3 py-1 text-xs shadow-sm">Log out</button></>;
+  }
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
