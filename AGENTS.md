@@ -30,8 +30,9 @@ use the editor.
 <!-- LOVABLE:END -->
 
 ## DropMitra
-- Migration destination configuration is inert until account restoration and destination schema are verified; do not switch generated clients to an unprepared backend because it breaks existing sign-in.
-- Destination customer profiles mirror the existing account fields and use owner-only authenticated policies; profile preparation alone never activates destination auth, preserving current logins until restoration is verified.
+- Customer auth and durable application data share the owner-managed browser client with isolated persistent session storage; generated Cloud clients remain untouched and legacy sessions are never imported.
+- Destination customer profiles mirror the existing account fields and use owner-only authenticated policies; initialize missing profiles from the authenticated user's metadata, never from cached guest details.
+- Phone-alias signup checks provider settings first and requires auto-confirm; never create an unreachable account or report signup success without a session.
 - Customer footer links to public policy, help and enquiry routes, never operational partner/rider/admin screens; support content shares a bilingual layout and does not claim to submit requests without a connected contact channel.
 - Support chat uses the existing browser-local demo store with a customer thread ID in localStorage and a separate Admin inbox; it is not a private, cross-device production support service.
 - Each role (/customer, /partner, /rider, /admin) is a separate screen with no links between them; / redirects to /customer. They live in one codebase sharing `src/lib/store.tsx`; the durable copy of shops, products, orders and support chat is the owner's own database (`src/lib/db.ts` + `src/lib/persist.ts`), with the browser copy kept as an instant cache.
@@ -39,4 +40,4 @@ use the editor.
 - Order transition guards live in `orderWorkflow.ts` and are shared by store actions and customer timers; replacement stays in the same shop at the paid item price to avoid changing payment and delivery quotes in the demo. Refund records are simulations until a real payment provider is integrated.
 - Distance delivery uses browser-side OSRM road routing through saved stores in catalog order, ending at the customer; route keys prevent stale quotes, and order snapshots preserve the quoted kilometres and fuel price. Missing configuration retains labelled demo zone estimates; configured routing failures block payment rather than fabricate distance.
 - Maps use OpenStreetMap via Leaflet (dynamic import, browser-only) and Nominatim reverse geocoding; user chose OSM over Google Maps.
-- Customer accounts use Lovable Cloud auth with phone + password: phone maps to `<phone>@phone.dropmitra.app` (src/lib/account.ts), auto-confirm on since that address can't receive mail; profile lives in `public.profiles` and is mirrored into the local store for checkout prefill.
+- Customer accounts use the owner-managed auth client with phone + password: phone maps to an internal email address in `src/lib/account.ts`; private profiles live in `public.profiles` and are mirrored into the local store for checkout prefill.

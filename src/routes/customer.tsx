@@ -18,8 +18,7 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
-import { supabase } from "@/integrations/supabase/client";
-import { useSession, loadProfile, saveProfile, phoneToEmail } from "@/lib/account";
+import { accountClient, useSession, loadOrCreateProfile, saveProfile, phoneToEmail, signUpAccount } from "@/lib/account";
 import { isFullPhone } from "@/lib/phone";
 import { SUPPORT_PHONE } from "@/lib/brand";
 import { useLang, useTx } from "@/lib/i18n";
@@ -508,7 +507,7 @@ function InfoRow({ icon, label, value, href }: { icon: ReactNode; label: string;
 function ProfileSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
   const { t: tr } = useLang(); const tx = useTx();
   const { state, update } = useDM();
-  const { session } = useSession();
+  const { session, ready } = useSession();
   const pr = state.profile;
   const [f, setF] = useState(pr);
   const [mode, setMode] = useState<"login" | "signup">("login");
@@ -520,9 +519,21 @@ function ProfileSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (o:
   const [resetSent, setResetSent] = useState(false);
   const uid = session?.user.id;
   useEffect(() => {
-    if (!uid) return;
-    void loadProfile(uid).then((p) => { if (p) { update((s) => ({ ...s, profile: p })); setF(p); } });
-  }, [uid, update]);
+    if (!ready) return;
+    let active = true;
+    const user = session?.user;
+    if (!user) {
+      const empty = { name: "", phone: "", zoneId: "z1", landmark: "" };
+      update((s) => ({ ...s, profile: empty })); setF(empty);
+      return;
+    }
+    void loadOrCreateProfile(user).then((p) => {
+      if (active) { update((s) => ({ ...s, profile: p })); setF(p); }
+    }).catch(() => {
+      if (active) toast.error(tr("खाते की जानकारी नहीं मिल पाई। फिर कोशिश कीजिए।", "Couldn't load your profile. Please try again."));
+    });
+    return () => { active = false; };
+  }, [session?.user.id, ready, update]);
   const set = (k: keyof typeof f, v: string) => setF((x) => ({ ...x, [k]: v }));
   const valid = f.name.trim() && isFullPhone(f.phone);
   const history = pr.phone ? state.orders.filter((o) => o.phone === pr.phone) : [];
@@ -530,24 +541,28 @@ function ProfileSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (o:
 
   const submitAuth = async () => {
     setBusy(true);
-    const email = phoneToEmail(auth.phone);
-    const { error } = mode === "signup"
-      ? await supabase.auth.signUp({ email, password: auth.password, options: { data: { name: auth.name.trim(), phone: auth.phone } } })
-      : await supabase.auth.signInWithPassword({ email, password: auth.password });
-    setBusy(false);
-    if (error) {
-      const msg = /already registered/i.test(error.message) ? tr("यह नंबर पहले से पंजीकृत है। लॉग इन कीजिए।", "This number is already registered. Please log in.")
-        : /invalid login/i.test(error.message) ? tr("मोबाइल नंबर या पासवर्ड ग़लत है।", "Wrong mobile number or password.")
-        : /pwned|weak|compromised/i.test(error.message) ? tr("यह पासवर्ड असुरक्षित है, कोई दूसरा चुनिए।", "This password is unsafe, choose another.")
+    try {
+      const { data, error } = mode === "signup"
+        ? await signUpAccount(auth.name, auth.phone, auth.password)
+        : await accountClient.auth.signInWithPassword({ email: phoneToEmail(auth.phone), password: auth.password });
+      if (error) throw error;
+      if (!data.session) { toast.error(tr("खाता अभी सक्रिय नहीं है। सहायता के लिए बातचीत खोलिए।", "Your account is not active yet. Please contact support through chat.")); return; }
+      setAuth({ name: "", phone: "", password: "" });
+      toast.success(mode === "signup" ? tr("खाता बन गया!", "Account created!") : tr("आप लॉग इन हो गए", "You are logged in"));
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "";
+      const msg = /PHONE_CONFIRMATION_REQUIRED/.test(message) ? tr("मोबाइल से खाता बनाना अभी उपलब्ध नहीं है। कृपया बाद में कोशिश कीजिए।", "Phone registration is not available yet. Please try again later.")
+        : /already registered/i.test(message) ? tr("यह नंबर पहले से पंजीकृत है। लॉग इन कीजिए।", "This number is already registered. Please log in.")
+        : /invalid login/i.test(message) ? tr("मोबाइल नंबर या पासवर्ड ग़लत है।", "Wrong mobile number or password.")
+        : /pwned|weak|compromised/i.test(message) ? tr("यह पासवर्ड असुरक्षित है, कोई दूसरा चुनिए।", "This password is unsafe, choose another.")
         : tr("कुछ गड़बड़ हुई, फिर कोशिश कीजिए।", "Something went wrong, please try again.");
-      toast.error(msg); return;
-    }
-    setAuth({ name: "", phone: "", password: "" });
-    toast.success(mode === "signup" ? tr("खाता बन गया!", "Account created!") : tr("आप लॉग इन हो गए", "You are logged in"));
+      toast.error(msg);
+    } finally { setBusy(false); }
   };
 
   const logout = async () => {
-    await supabase.auth.signOut();
+    const { error } = await accountClient.auth.signOut();
+    if (error) { toast.error(tr("बाहर नहीं निकल पाए। फिर कोशिश कीजिए।", "Couldn't log out. Please try again.")); return; }
     const empty = { name: "", phone: "", zoneId: "z1", landmark: "" };
     update((s) => ({ ...s, profile: empty })); setF(empty); setMode("login"); setAuthView("form"); setAgree(false);
   };

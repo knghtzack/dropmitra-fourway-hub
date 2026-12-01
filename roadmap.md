@@ -18,13 +18,15 @@
 # User-managed database migration
 - [ ] Replace the exposed destination service-role credential — user must invalidate it in their own project's key settings; never use the pasted credential.
 - [x] Connect the Supabase MCP connection so schema and data work runs without pasted keys.
-- [x] Confirm preservation of existing accounts rather than starting fresh.
+- [x] Confirm account migration choice — user now chose fresh accounts; existing customers must register again and no account backup is needed.
 - [x] Record destination URL and public key; verify the destination accepts the key without switching the running app.
 - [x] Prepare private customer profile storage in the destination database and verify owner-only policies.
 - [x] Explain how to download the account-preserving database export and upload it for migration.
-- [ ] Transfer and verify existing accounts and profiles before switching the app — waiting for the exported account backup; destination has zero accounts.
-- [ ] Verify destination phone/password signup settings — email confirmation is currently enabled, but mapped phone addresses cannot receive confirmation emails; do not change this without explicit approval.
+- [x] Skip existing-account restoration per the user's fresh-account choice; leave the old accounts untouched.
+- [ ] Enable usable destination phone/password signup — waiting for the owner to turn off email confirmation; phone aliases cannot receive those emails. Signup is safely blocked without creating an account until that setting changes.
 - [x] Move shops, products, orders, parchi, settlements and support chat into the owner's database, with the browser copy kept as an instant cache.
 - [x] Verify a placed order reaches the owner's database and reads back in the customer's order list and the partner queue.
 - [ ] Put role-based access on the stored tables — today any visitor holding the app's public key can read and write them.
-- [ ] Link customer sign-in to the owner's database and retire the current sign-in backend — blocked until account restoration and destination signup settings are verified.
+- [x] Link customer sign-in, sign-out, persistent sessions and private profiles to the owner's database for fresh accounts; leave generated clients and old accounts untouched.
+- [x] Test account routing and profile initialization; verify mobile signup protection and desktop login rejection against the actual destination.
+- [ ] Verify successful signup, profile save, reload, sign-out and returning login — blocked by destination email confirmation; no successful real-account flow claimed yet.
