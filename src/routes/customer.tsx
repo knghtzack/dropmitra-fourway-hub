@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
-import { Camera, User, LogOut, Clock, CheckCircle2, Minus, Plus, Search, ShoppingCart, Trash2, Store, LocateFixed, Loader2, ArrowLeft, Phone, ChevronRight, FileText, ShieldCheck, Headset } from "lucide-react";
+import { Camera, User, LogOut, Clock, CheckCircle2, Minus, Plus, Search, ShoppingCart, Trash2, Store, LocateFixed, Loader2, ArrowLeft, Phone, ChevronRight, FileText, ShieldCheck, Headset, Pencil, MapPin, Package, Save, ChevronDown } from "lucide-react";
 import { Logo, Shell } from "@/components/dm/Shell";
 import { BottomMenu, type BottomTab } from "@/components/dm/BottomMenu";
 import { CustomerFooter } from "@/components/dm/CustomerFooter";
@@ -494,9 +494,9 @@ function InfoRow({ icon, label, value, href }: { icon: ReactNode; label: string;
     <a
       href={href}
       {...(href.startsWith("tel:") ? {} : { target: "_blank", rel: "noopener noreferrer" })}
-      className="flex items-center gap-3 rounded-xl border bg-card p-3 text-sm font-semibold transition-colors hover:bg-secondary"
+      className="flex min-h-14 items-center gap-3 border-b py-3 text-sm font-semibold transition-colors last:border-b-0 hover:text-primary"
     >
-      <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-secondary text-primary">{icon}</span>
+      <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground">{icon}</span>
       <span className="min-w-0 flex-1">{label}</span>
       {value && <span className="shrink-0 text-xs font-bold text-primary">{value}</span>}
       <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
@@ -513,6 +513,7 @@ function ProfileSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (o:
   const [mode, setMode] = useState<"login" | "signup">("login");
   const [auth, setAuth] = useState({ name: "", phone: "", password: "" });
   const [busy, setBusy] = useState(false);
+  const [editing, setEditing] = useState(false);
   const [authView, setAuthView] = useState<"form" | "reset">("form");
   const [agree, setAgree] = useState(false);
   const [resetPhone, setResetPhone] = useState("");
@@ -568,13 +569,20 @@ function ProfileSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (o:
   };
 
   return (
-    <Sheet open={open} onOpenChange={(o) => { if (o) setF(pr); onOpenChange(o); }}>
-      <SheetContent className="w-full overflow-x-hidden overflow-y-auto sm:max-w-md">
-        <SheetHeader className="gap-1">
-          <div className="flex justify-center pb-4"><Logo /></div>
-          <SheetTitle className="font-display text-2xl">{session && pr.name ? `${tr("नमस्ते", "Hello")}, ${pr.name}` : tr("मेरा खाता", "My Account")}</SheetTitle>
-          <p className="text-center text-sm text-muted-foreground">{tr("खाना हो या रसाम, ड्रॉपमित्र है न!", "Food or groceries, delivered home!")}</p>
+    <Sheet open={open} onOpenChange={(o) => { if (o) { setF(pr); setEditing(false); } onOpenChange(o); }}>
+      <SheetContent className="w-full overflow-x-hidden overflow-y-auto p-0 sm:max-w-md">
+        <SheetHeader className="gap-0 space-y-0 border-b bg-card px-5 py-5 text-left sm:text-left">
+          <SheetTitle className="pr-8 font-display text-xl">{tr("मेरा खाता", "My Account")}</SheetTitle>
         </SheetHeader>
+        {session && <div className="flex items-center gap-4 px-5 py-6">
+          <div className="grid size-14 shrink-0 place-items-center rounded-full bg-primary/10 font-display text-2xl font-bold text-primary">{pr.name.trim().charAt(0).toLocaleUpperCase() || <User className="size-6" />}</div>
+          <div className="min-w-0 flex-1">
+            <p className="text-xs text-muted-foreground">{tr("नमस्ते", "Hello")}</p>
+            <h2 className="break-words font-display text-2xl font-bold leading-tight">{pr.name || tr("आपका खाता", "Your account")}</h2>
+            <p className="mt-1 flex items-center gap-1.5 text-sm text-muted-foreground"><Phone className="size-3.5" />+91 {pr.phone}</p>
+          </div>
+        </div>}
+        {!session && <div className="px-5 py-6"><Logo /></div>}
         {!session ? (
           authView === "reset" ? (
             <div className="grid gap-3 px-4 pb-6">
@@ -627,41 +635,52 @@ function ProfileSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (o:
           </form>
           )
         ) : (
-        <div className="space-y-4 px-4 pb-6">
-          <div className="grid gap-2">
-            <Label htmlFor="pf-nm">{tr("नाम", "Name")}</Label><Input id="pf-nm" value={f.name} onChange={(e) => set("name", e.target.value)} />
-            <Label htmlFor="pf-ph">{tr("मोबाइल नंबर", "Mobile number")}</Label><PhoneInput id="pf-ph" value={f.phone} disabled />
-            <Label htmlFor="pf-zn">{tr("मेरा मोहल्ला", "My area")}</Label>
-            <select id="pf-zn" value={f.zoneId} onChange={(e) => set("zoneId", e.target.value)} className="h-9 rounded-md border bg-background px-2">
+        <div className="px-5 pb-6">
+          <section className="border-b pb-5">
+            <div className="mb-3 flex items-center justify-between gap-3">
+              <h3 className="font-display text-lg font-bold">{tr("व्यक्तिगत जानकारी", "Personal details")}</h3>
+              <Button variant="ghost" size="sm" className="text-primary" onClick={() => { setF(pr); setEditing(!editing); }}><Pencil />{editing ? tr("रद्द करें", "Cancel") : tr("बदलें", "Edit")}</Button>
+            </div>
+            {!editing ? <div className="flex items-start gap-3">
+              <MapPin className="mt-1 size-5 shrink-0 text-accent" />
+              <div className="min-w-0"><p className="text-xs text-muted-foreground">{tr("पहुँचाने का पता", "Delivery address")}</p><p className="mt-1 font-semibold">{tx(state.zones.find((z) => z.id === pr.zoneId)?.name ?? "")}</p><p className="mt-0.5 break-words text-sm text-muted-foreground">{pr.landmark || tr("घर की पहचान नहीं जोड़ी गई", "No home landmark added")}</p></div>
+            </div> : <div className="grid gap-4">
+            <div className="grid gap-1.5"><Label htmlFor="pf-nm">{tr("नाम", "Name")}</Label><Input className="h-11 rounded-lg bg-card" id="pf-nm" value={f.name} onChange={(e) => set("name", e.target.value)} /></div>
+            <div className="grid gap-1.5"><Label htmlFor="pf-ph">{tr("मोबाइल नंबर", "Mobile number")}</Label><PhoneInput id="pf-ph" value={f.phone} disabled /></div>
+            <div className="grid gap-1.5"><Label htmlFor="pf-zn">{tr("मेरा मोहल्ला", "My area")}</Label>
+            <select id="pf-zn" value={f.zoneId} onChange={(e) => set("zoneId", e.target.value)} className="h-11 w-full min-w-0 rounded-lg border bg-card px-3 text-sm">
               {state.zones.map((z) => <option key={z.id} value={z.id}>{tx(z.name)}</option>)}
-            </select>
-            <Label htmlFor="pf-lm">{tr("घर की पहचान", "Home landmark")}</Label><Input id="pf-lm" placeholder={tr("हनुमान मंदिर के पीछे, नीला फाटक", "Behind Hanuman Temple, blue gate")} value={f.landmark} onChange={(e) => set("landmark", e.target.value)} />
-            <Button disabled={!valid || busy} onClick={async () => {
+            </select></div>
+            <div className="grid gap-1.5"><Label htmlFor="pf-lm">{tr("घर की पहचान", "Home landmark")}</Label><Input className="h-11 rounded-lg bg-card" id="pf-lm" placeholder={tr("हनुमान मंदिर के पीछे, नीला फाटक", "Behind Hanuman Temple, blue gate")} value={f.landmark} onChange={(e) => set("landmark", e.target.value)} /></div>
+            <Button className="h-11 rounded-lg" disabled={!valid || busy} onClick={async () => {
               if (!uid) return; setBusy(true); const { error } = await saveProfile(uid, f); setBusy(false);
               if (error) { toast.error(tr("सहेज नहीं पाए, फिर कोशिश कीजिए।", "Couldn't save, please try again.")); return; }
-              update((s) => ({ ...s, profile: f })); toast.success(tr("खाता सहेज लिया गया", "Profile saved"));
-            }}>{tr("सहेजें", "Save")}</Button>
-          </div>
-          <div>
-            <h3 className="font-display text-lg font-bold">{tr("मेरे ऑर्डर", "My Orders")}</h3>
-            {history.length === 0 ? <p className="text-sm text-muted-foreground">{tr("अभी तक कोई ऑर्डर नहीं।", "No orders yet.")}</p>
+              update((s) => ({ ...s, profile: f })); setEditing(false); toast.success(tr("खाता सहेज लिया गया", "Profile saved"));
+            }}>{busy ? <Loader2 className="animate-spin" /> : <Save />}{tr("सहेजें", "Save")}</Button>
+          </div>}
+          </section>
+          <details className="group border-b py-4">
+            <summary className="flex cursor-pointer list-none items-center gap-3 [&::-webkit-details-marker]:hidden">
+              <Package className="size-5 text-primary" /><h3 className="flex-1 font-display text-lg font-bold">{tr("मेरे ऑर्डर", "My Orders")}</h3><span className="text-sm text-muted-foreground">{history.length}</span><ChevronDown className="size-4 text-muted-foreground transition-transform group-open:rotate-180" />
+            </summary>
+            {history.length === 0 ? <div className="py-5 text-center"><ShoppingCart className="mx-auto mb-2 size-7 text-muted-foreground" /><p className="text-sm text-muted-foreground">{tr("अभी तक कोई ऑर्डर नहीं।", "No orders yet.")}</p></div>
               : history.map((o) => (
-                <div key={o.id} className="mt-2 flex justify-between rounded-lg border p-2 text-sm">
-                  <span>#{o.number} · {o.items.length} {tr("सामान", "items")}</span><span>{rupee(o.grandTotal)} · {tx(o.status)}</span>
+                <div key={o.id} className="mt-3 rounded-lg border bg-card p-3 text-sm">
+                  <div className="flex justify-between gap-3 font-semibold"><span>#{o.number}</span><span>{rupee(o.grandTotal)}</span></div><div className="mt-1 flex flex-wrap justify-between gap-2 text-xs text-muted-foreground"><span>{o.items.length} {tr("सामान", "items")}</span><span>{tx(o.status)}</span></div>
                 </div>
               ))}
-            <div className="mt-4">
-              <h3 className="font-display text-lg font-bold">{tr("मदद और जानकारी", "Help & info")}</h3>
-              <div className="mt-2 grid gap-2">
-                <InfoRow icon={<Headset className="size-4" />} label={tr("मदद केंद्र पर कॉल करें", "Call the help desk")} value={SUPPORT_PHONE} href={`tel:${SUPPORT_PHONE.replace(/\s/g, "")}`} />
+          </details>
+            <section className="pt-5">
+              <h3 className="mb-1 font-display text-lg font-bold">{tr("मदद और जानकारी", "Help & info")}</h3>
+              <div>
+                <InfoRow icon={<Headset className="size-4" />} label={tr("सहायता के लिए बातचीत", "Support chat")} href="/support-chat" />
                 <InfoRow icon={<FileText className="size-4" />} label={tr("नियम और सर्तें", "Terms of Service")} href="/terms" />
-                <InfoRow icon={<ShieldCheck className="size-4" />} label={tr("गोपनीयता नीती", "Privacy Policy")} href="/privacy" />
+                <InfoRow icon={<ShieldCheck className="size-4" />} label={tr("गोपनीयता नीति", "Privacy Policy")} href="/privacy" />
               </div>
-            </div>
-            <Button variant="ghost" className="mt-3" onClick={() => void logout()}>
+            </section>
+            <Button variant="ghost" className="mt-5 h-11 w-full justify-start border-t px-0 text-destructive hover:bg-destructive-soft hover:text-destructive" onClick={() => void logout()}>
               <LogOut className="size-4" /> {tr("बाहर निकलें", "Log out")}
             </Button>
-          </div>
         </div>
         )}
       </SheetContent>

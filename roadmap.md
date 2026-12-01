@@ -30,3 +30,6 @@
 - [x] Link customer sign-in, sign-out, persistent sessions and private profiles to the owner's database for fresh accounts; leave generated clients and old accounts untouched.
 - [x] Test account routing and profile initialization; verify mobile signup protection and desktop login rejection against the actual destination.
 - [x] Verify successful signup, profile initialization and save, session reload, sign-out and returning login from a fresh browser against the owner's backend; five account tests also pass.
+# My Account organization
+- [x] Reorganize the account summary, editable details, expandable orders and grouped help links without changing sign-in or pricing.
+- [x] Verify signed-in editing/saving, orders, chat navigation, Hindi/English and phone/desktop layout; account tests pass.
