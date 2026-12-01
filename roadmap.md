@@ -14,3 +14,9 @@
 - [x] Add chat-only support for complaints and enquiries, with an Admin reply inbox.
 - [x] Add India and WideLab.site credits with social icons aligned on the right.
 - [ ] Link social icons to profiles — waiting for the user's profile URLs.
+
+# User-managed database migration
+- [ ] Prepare the destination connection — waiting for its public publishable key.
+- [ ] Transfer and verify existing accounts and profiles before switching the app.
+- [ ] Move browser-local shops, products, orders and support chat to persistent storage with role-based access.
+- [ ] Verify customer sign-in and each role's workflows against the destination before retiring the current backend.
