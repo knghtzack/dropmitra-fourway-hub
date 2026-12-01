@@ -333,7 +333,7 @@ function Checkout({ open, onOpenChange, cart, setQty, zoneId, here, onPlaced }: 
   useEffect(() => {
     if (!open || forWhom === "other") return;
     const pr = state.profile;
-    setName((v) => v || pr.name); setPhone((v) => v || pr.phone); setLandmark((v) => v || fullAddress(pr));
+    setName(pr.name); setPhone(pr.phone); setLandmark(fullAddress(pr));
   }, [open, state.profile]);
   const [voice, setVoice] = useState<string>();
   const [pin, setPin] = useState<Pin>();
