@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { MessageCircle, Phone } from "lucide-react";
 import { Shell, Stat } from "@/components/dm/Shell";
+import { DemoGate } from "@/components/dm/DemoGate";
 import { useDM, type Order } from "@/lib/store";
 import { riderHisaab } from "@/lib/hisaab";
 import { rupee } from "@/lib/pricing";
@@ -21,7 +22,7 @@ export const Route = createFileRoute("/rider")({
       { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
-  component: RiderPage,
+  component: () => <DemoGate role="rider"><RiderPage /></DemoGate>,
 });
 
 function RiderPage() {

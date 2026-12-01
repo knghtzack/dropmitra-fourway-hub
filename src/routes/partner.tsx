@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { BellRing, Volume2 } from "lucide-react";
 import { Shell, Stat } from "@/components/dm/Shell";
+import { DemoGate } from "@/components/dm/DemoGate";
 import { useSiren } from "@/components/dm/useSiren";
 import { useDM } from "@/lib/store";
 import { rupee } from "@/lib/pricing";
@@ -22,7 +23,7 @@ export const Route = createFileRoute("/partner")({
       { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
-  component: PartnerPage,
+  component: () => <DemoGate role="partner"><PartnerPage /></DemoGate>,
 });
 
 function PartnerPage() {
