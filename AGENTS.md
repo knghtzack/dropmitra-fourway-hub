@@ -45,3 +45,4 @@ use the editor.
 - Admin panel navigation is a grouped sidebar (mobile: scrolling chips) with the section in `?tab=`; analytics and ratings live in `AdminInsights.tsx`. Why: one organised panel with linkable sections.
 - Shop opening hours (`opensAt`/`closesAt`, `dm_shops.opens_at/closes_at`) are checked only via `isShopOpen` in `src/lib/shopHours.ts`; never read `shop.open` alone in customer UI. Why: manual switch and hours must agree everywhere.
 - Partner/Rider screens use DemoGate (src/components/dm/DemoGate.tsx): fixed public demo ID/password in sessionStorage. Why: user asked for a demo login; not real access control.
+- Order item displays share OrderItems and resolve photos through the catalogue's product-ID asset map, with a missing-photo fallback; why: all roles show consistent photos without changing booked order data.

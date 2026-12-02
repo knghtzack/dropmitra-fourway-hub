@@ -8,6 +8,7 @@ import { Switch } from "@/components/ui/switch";
 import { useDM, statusLabel, paymentLabel, type OrderStatus, type Product, type Shop } from "@/lib/store";
 import { rupee } from "@/lib/pricing";
 import { isShopOpen } from "@/lib/shopHours";
+import { OrderItems } from "@/components/dm/OrderItems";
 
 const uid = (p: string) => `${p}${Math.random().toString(36).slice(2, 8)}`;
 const fmt = (t: number) => new Date(t).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" });
@@ -32,13 +33,13 @@ export function AdminOrders() {
         <thead className="bg-muted text-left"><tr><th className="p-2">#</th><th className="p-2">Customer</th><th className="p-2">Placed</th><th className="p-2">Total</th><th className="p-2">Payment</th><th className="p-2">Status</th></tr></thead>
         <tbody>{list.map((o) => <Fragment key={o.id}>
           <tr className="cursor-pointer border-t hover:bg-muted/50" onClick={() => setOpen(open === o.id ? null : o.id)}>
-            <td className="p-2 font-bold">{o.number}</td><td className="p-2">{o.customerName}<div className="text-xs text-muted-foreground">+91 {o.phone}</div></td>
+            <td className="p-2 font-bold">{o.number}</td><td className="min-w-56 p-2">{o.customerName}<div className="text-xs text-muted-foreground">+91 {o.phone}</div><div className="mt-2"><OrderItems items={o.items} /></div></td>
             <td className="p-2 text-xs">{fmt(o.createdAt)}</td><td className="p-2 font-semibold">{rupee(o.grandTotal)}</td>
             <td className="p-2 text-xs">{paymentLabel[o.payment]}</td><td className="p-2 text-xs">{o.status.replaceAll("_", " ")}</td>
           </tr>
           {open === o.id && <tr key={`${o.id}-d`} className="border-t bg-muted/30"><td colSpan={6} className="p-3">
             <div className="grid gap-3 md:grid-cols-3">
-              <div><b>Items</b><ul>{o.items.map((i) => <li key={i.productId}>{i.qty} × {i.name} · {rupee(i.app * i.qty)}</li>)}</ul></div>
+              <div><b>Items</b><div className="mt-2"><OrderItems items={o.items} price="app" /></div></div>
               <div><b>Bill</b><div>Items {rupee(o.itemsTotal)} · Handling {rupee(o.fee)} · Delivery {rupee(o.deliveryFee)}</div><div>Prepaid {rupee(o.prepaid)} · Cash {rupee(o.cod)}</div><div>Partner {rupee(o.partnerTotal)} · Rider {rupee(o.riderPayout)} · Profit {rupee(o.profit)}</div></div>
               <div><b>Address</b><div>{o.pin?.address ?? ""} {o.landmark}</div>{o.customNote && <div className="text-xs">Note: {o.customNote}</div>}
                 <div className="mt-2 flex flex-wrap gap-2"><Button asChild size="sm" variant="outline"><a href={`tel:${o.phone}`}>Call customer</a></Button>

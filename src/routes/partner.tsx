@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { BellRing, CheckCircle2, ChefHat, Clock3, History, LogOut, PackageCheck, Search, ShoppingBag, Star, Store, Volume2, Wallet } from "lucide-react";
 import { Logo } from "@/components/dm/Shell";
 import { DemoGate } from "@/components/dm/DemoGate";
+import { OrderItems } from "@/components/dm/OrderItems";
 import { EmptyPanel, PanelMetric, SyncControl, formatDayTime, formatTime } from "@/components/dm/WorkPanel";
 import { useSiren } from "@/components/dm/useSiren";
 import { useDM, paymentLabel, type Order, type Shop } from "@/lib/store";
@@ -145,7 +146,7 @@ function PartnerOrderCard({ order, shop, now, historical }: { order: Order; shop
         </span>
       </div>
       <div className="p-4">
-        <ul className="space-y-2">{items.map((item) => <li key={item.productId} className="flex items-start justify-between gap-3 text-sm"><span><b className="mr-1">{item.qty} ×</b>{item.name}</span><span className="shrink-0 text-muted-foreground">{rupee(item.base * item.qty)}</span></li>)}</ul>
+        <OrderItems items={items} price="base" />
         <div className="mt-3 flex items-center justify-between rounded-xl bg-muted p-3"><span className="text-sm text-muted-foreground">Your payout</span><b className="font-display text-2xl">{rupee(payout)}</b></div>
         <div className="mt-2 flex justify-between gap-2 text-xs text-muted-foreground"><span>{paymentLabel[order.payment]}</span><span>{items.reduce((n, i) => n + i.qty, 0)} items</span></div>
 

@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Award, Banknote, Bike, CheckCircle2, Clock3, History, LogOut, MessageCircle, Navigation, PackageCheck, Phone, Route as RouteIcon, Wallet } from "lucide-react";
 import { Logo } from "@/components/dm/Shell";
 import { DemoGate } from "@/components/dm/DemoGate";
+import { OrderItems } from "@/components/dm/OrderItems";
 import { EmptyPanel, PanelMetric, SyncControl, formatDayTime } from "@/components/dm/WorkPanel";
 import { useDM, statusLabel, type Order } from "@/lib/store";
 import { riderHisaab } from "@/lib/hisaab";
@@ -85,7 +86,7 @@ function Task({ o }: { o: Order }) {
             return <li key={s.id} className={cn("rounded-xl border p-3", st === "PICKED" && "bg-muted/50 opacity-70", isNow && "border-primary")}>
               <div className="flex items-center justify-between gap-2"><span className="text-xs font-bold text-muted-foreground">STOP {i + 1} · {s.type === "grocery" ? "GROCERY" : "FOOD"} PICKUP</span>{st === "PICKED" && <span className="text-xs font-bold text-success">Collected ✓</span>}</div>
               <div className="mt-1 font-semibold">{s.name}</div><div className="text-xs text-muted-foreground">{s.address}</div>
-              <ul className="mt-2 space-y-1 text-sm">{o.items.filter((x) => x.shopId === s.id).map((x) => <li key={x.productId} className="flex gap-2"><span className="font-bold">{x.qty} ×</span><span>{x.name}</span></li>)}</ul>
+              <div className="mt-3"><OrderItems items={o.items.filter((x) => x.shopId === s.id)} /></div>
               <div className="mt-3 flex gap-2"><Button asChild size="sm" variant="outline"><a href={`tel:${s.phone}`}><Phone className="size-4" />Call shop</a></Button>{st !== "PICKED" && <Button size="sm" className="flex-1" disabled={!isNow || st !== "READY"} onClick={() => actions.riderPick(o.id, s.id)}>{st === "READY" ? "Confirm pickup" : "Shop is preparing"}</Button>}</div>
             </li>;
           })}
@@ -107,7 +108,7 @@ function DeliveryHistory({ orders }: { orders: Order[] }) {
   const { state } = useDM();
   const [query, setQuery] = useState("");
   const list = orders.filter((o) => `${o.number} ${o.customerName} ${o.phone}`.toLowerCase().includes(query.toLowerCase()));
-  return <div className="space-y-3"><input aria-label="Search delivery history" className="h-10 w-full rounded-md border bg-card px-3 text-sm" placeholder="Search order, customer or phone" value={query} onChange={(e) => setQuery(e.target.value)} />{list.length === 0 ? <EmptyPanel icon={History} title="No deliveries found" text="Completed deliveries will appear here." /> : <div className="overflow-hidden rounded-2xl border bg-card">{list.map((o) => <div key={o.id} className="flex items-center gap-3 border-b p-3 last:border-0 sm:p-4"><div className="grid size-10 shrink-0 place-items-center rounded-full bg-success-soft"><CheckCircle2 className="size-5 text-success" /></div><div className="min-w-0 flex-1"><div className="font-semibold">#{o.number} · {o.customerName}</div><div className="truncate text-xs text-muted-foreground">{formatDayTime(o.deliveredAt ?? o.createdAt)} · {state.zones.find((z) => z.id === o.zoneId)?.name}</div></div><div className="text-right"><div className="font-bold text-success">+{rupee(o.riderPayout)}</div><div className="text-xs text-muted-foreground">{o.cod ? `${rupee(o.cod)} cash` : "Online paid"}</div></div></div>)}</div>}</div>;
+  return <div className="space-y-3"><input aria-label="Search delivery history" className="h-10 w-full rounded-md border bg-card px-3 text-sm" placeholder="Search order, customer or phone" value={query} onChange={(e) => setQuery(e.target.value)} />{list.length === 0 ? <EmptyPanel icon={History} title="No deliveries found" text="Completed deliveries will appear here." /> : <div className="overflow-hidden rounded-2xl border bg-card">{list.map((o) => <div key={o.id} className="border-b p-3 last:border-0 sm:p-4"><div className="flex items-center gap-3"><div className="grid size-10 shrink-0 place-items-center rounded-full bg-success-soft"><CheckCircle2 className="size-5 text-success" /></div><div className="min-w-0 flex-1"><div className="font-semibold">#{o.number} · {o.customerName}</div><div className="truncate text-xs text-muted-foreground">{formatDayTime(o.deliveredAt ?? o.createdAt)} · {state.zones.find((z) => z.id === o.zoneId)?.name}</div></div><div className="text-right"><div className="font-bold text-success">+{rupee(o.riderPayout)}</div><div className="text-xs text-muted-foreground">{o.cod ? `${rupee(o.cod)} cash` : "Online paid"}</div></div></div><div className="mt-3 border-t pt-3"><OrderItems items={o.items} /></div></div>)}</div>}</div>;
 }
 
 function RiderEarnings() {

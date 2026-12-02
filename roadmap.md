@@ -40,3 +40,7 @@
 - [x] Add Rider delivery history, cash status, earnings and bonus progress.
 - [x] Add automatic backend refresh, manual retry and visible save/offline status across role screens.
 - [x] Test settlement rules and verify both complete panels at 360px and on desktop; order handoff verified and original order restored.
+
+# Order photos
+- [x] Show catalogue photos on customer tracking/history, partner orders, rider pickups/history and admin order views.
+- [x] Verify a real saved partner order photo loads at 360px and desktop with no overflow or console errors; other role views share the same display.

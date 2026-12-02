@@ -6,6 +6,7 @@ import { Logo, Shell } from "@/components/dm/Shell";
 import { BottomMenu, type BottomTab } from "@/components/dm/BottomMenu";
 import { CustomerFooter } from "@/components/dm/CustomerFooter";
 import { productImages } from "@/lib/productImages";
+import { OrderItems } from "@/components/dm/OrderItems";
 import { PromoBanners, FlashDeals } from "@/components/dm/Promos";
 import { MapPicker, locateMe, type Pin } from "@/components/dm/MapPicker";
 import { Textarea } from "@/components/ui/textarea";
@@ -308,6 +309,7 @@ function Tracker({ order: o, onCancel }: { order: Order; onCancel: () => void })
     <div className="mb-4 rounded-2xl border bg-card p-4">
       <div className="flex items-center justify-between"><b className="font-display text-lg">{tr("ऑर्डर", "Order")} #{o.number}</b><span className="text-sm">{rupee(o.grandTotal)}</span></div>
       <p className={cn("text-sm", bad ? "text-destructive" : "text-muted-foreground")}>{tx(o.status)}</p>
+      <div className="mt-3 border-t pt-3"><OrderItems items={o.items} price="app" /></div>
       {!bad && <div className="mt-3 grid grid-cols-4 gap-1">
         {steps.map((s, i) => <div key={s} className="text-center text-xs"><div className={cn("mb-1 h-1.5 rounded-full", i <= idx ? "bg-success" : "bg-muted")} />{s}</div>)}
       </div>}
@@ -748,6 +750,7 @@ function ProfileSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (o:
               : history.map((o) => (
                 <div key={o.id} className="mt-3 rounded-lg border bg-card p-3 text-sm">
                   <div className="flex justify-between gap-3 font-semibold"><span>#{o.number}</span><span>{rupee(o.grandTotal)}</span></div><div className="mt-1 flex flex-wrap justify-between gap-2 text-xs text-muted-foreground"><span>{o.items.length} {tr("सामान", "items")}</span><span>{tx(o.status)}</span></div>
+                  <div className="mt-3 border-t pt-3"><OrderItems items={o.items} price="app" /></div>
                 </div>
               ))}
           </details>

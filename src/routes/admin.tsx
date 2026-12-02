@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Logo } from "@/components/dm/Shell";
+import { OrderItems } from "@/components/dm/OrderItems";
 import { BarChart3, Bell, ClipboardList, FileText, Gauge, LogOut, MapPin, MessageCircle, Package, Settings, Star, Store, Tags, Truck, Users, Volume2, VolumeX, Wallet } from "lucide-react";
 import { AdminOverview, AdminReviews } from "@/components/dm/AdminInsights";
 import { useDM, statusLabel, paymentLabel, type Order, type CartLine } from "@/lib/store";
@@ -166,6 +167,7 @@ function Kanban() {
                     <div>{o.customerName} · {state.zones.find((z) => z.id === o.zoneId)?.name}</div>
                     <div className="text-muted-foreground">{o.type.replace("_", " ")} · {paymentLabel[o.payment]}</div>
                     <div className="text-xs">{statusLabel[o.status]}</div>
+                    <div className="my-3 border-y py-3"><OrderItems items={o.items} price="app" /></div>
                     {Object.entries(o.sub).map(([sid, v]) => <div key={sid} className="text-xs text-muted-foreground">{state.shops.find((s) => s.id === sid)?.name}: {v.status}</div>)}
                     {(late || rejected) && (
                       <div className="mt-2 grid gap-1">
