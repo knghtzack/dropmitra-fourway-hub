@@ -26,7 +26,7 @@ import { accountClient, useSession, loadOrCreateProfile, saveProfile, phoneToEma
 import { isFullPhone } from "@/lib/phone";
 import { SUPPORT_PHONE } from "@/lib/brand";
 import { useLang, useTx } from "@/lib/i18n";
-import { Languages } from "lucide-react";
+import { Languages, Navigation, Radio } from "lucide-react";
 import { deliveryRouteKey, useDeliveryRoute, validCoordinate } from "@/lib/delivery";
 import { DELIVERY_MILEAGE_KMPL } from "@/lib/pricing";
 import { canCustomerCancel, CANCEL_WINDOW_MS, useOrderClock } from "@/lib/orderWorkflow";
@@ -299,6 +299,7 @@ function OrdersPanel({ myOrders }: { myOrders: number[] }) {
 
 function Tracker({ order: o, onCancel }: { order: Order; onCancel: () => void }) {
   const { t: tr } = useLang(); const tx = useTx();
+  const [trackingOpen, setTrackingOpen] = useState(false);
   const now = useOrderClock();
   const canCancel = canCustomerCancel(o, now);
   const seconds = Math.max(0, Math.ceil((o.createdAt + CANCEL_WINDOW_MS - now) / 1000));
@@ -306,18 +307,25 @@ function Tracker({ order: o, onCancel }: { order: Order; onCancel: () => void })
   const idx = o.status === "DELIVERED" ? 3 : o.status === "OUT_FOR_DELIVERY" ? 2 : o.status === "AWAITING_PARTNER_CONFIRM" ? 0 : 1;
   const bad = o.status === "REJECTED_BY_PARTNER" || o.status === "CANCELLED";
   return (
-    <div className="mb-4 rounded-2xl border bg-card p-4">
-      <div className="flex items-center justify-between"><b className="font-display text-lg">{tr("ऑर्डर", "Order")} #{o.number}</b><span className="text-sm">{rupee(o.grandTotal)}</span></div>
-      <p className={cn("text-sm", bad ? "text-destructive" : "text-muted-foreground")}>{tx(o.status)}</p>
-      <div className="mt-3 border-t pt-3"><OrderItems items={o.items} price="app" /></div>
-      {!bad && <div className="mt-3 grid grid-cols-4 gap-1">
-        {steps.map((s, i) => <div key={s} className="text-center text-xs"><div className={cn("mb-1 h-1.5 rounded-full", i <= idx ? "bg-success" : "bg-muted")} />{s}</div>)}
+    <div className="mb-3 rounded-lg border bg-card p-3">
+      <div className="flex items-center justify-between"><b className="font-display text-base">{tr("ऑर्डर", "Order")} #{o.number}</b><span className="text-sm font-semibold">{rupee(o.grandTotal)}</span></div>
+      <p className={cn("text-xs", bad ? "text-destructive" : "text-muted-foreground")}>{tx(o.status)}</p>
+      <div className="mt-2 border-t pt-2"><OrderItems items={o.items} price="app" compact /></div>
+      {!bad && <div className="mt-2 grid grid-cols-4 gap-1">
+        {steps.map((s, i) => <div key={s} className="text-center text-[10px] leading-tight"><div className={cn("mb-1 h-1 rounded-full", i <= idx ? "bg-success" : "bg-muted")} />{s}</div>)}
       </div>}
       {canCancel && <Button variant="outline" size="sm" className="mt-3" onClick={onCancel}>{tr("रद्द करें", "Cancel")} · {seconds} {tr("सेकंड शेष", "seconds left")}</Button>}
       {now > 0 && o.status === "AWAITING_PARTNER_CONFIRM" && !canCancel && <p className="mt-3 text-sm text-warning">{tr("रद्द करने के 60 सेकंड पूरे हो चुके हैं। संचालक दुकान से संपर्क कर रहे हैं।", "The 60-second cancellation window has ended. Admin is following up with the shop.")}</p>}
       {o.demoRefund && <p className="mt-3 text-sm text-muted-foreground">{tr(`नमूना वापसी दर्ज: ${rupee(o.demoRefund.amount)}। असली पैसा नहीं भेजा गया।`, `Demo refund recorded: ${rupee(o.demoRefund.amount)}. No money was transferred.`)}</p>}
       {o.status === "LOCKED_PREPARING" && o.type !== "grocery_only" && <p className="mt-3 rounded-lg bg-warning-soft p-2 text-sm">{tr("🔒 खाना बनना शुरू हो चुका है — अब यह ऑर्डर रद्द या वापस नहीं हो सकता।", "🔒 Cooking has started — this order can no longer be cancelled or refunded.")}</p>}
-      {o.status === "OUT_FOR_DELIVERY" && <a href="tel:9000000099" className="mt-3 inline-block text-sm font-semibold text-primary">{tr("📞 सवार को फ़ोन करें", "📞 Call rider")}</a>}
+      {o.status === "OUT_FOR_DELIVERY" && <div className="mt-3 flex gap-2 border-t pt-2"><Button size="sm" className="min-w-0 flex-1" onClick={() => setTrackingOpen(true)}><Navigation className="size-4" />{tr("सवार की जगह देखें", "Track rider")}</Button><Button asChild size="sm" variant="outline"><a href="tel:9000000099"><Phone className="size-4" />{tr("फ़ोन करें", "Call rider")}</a></Button></div>}
+      <Sheet open={trackingOpen} onOpenChange={setTrackingOpen}>
+        <SheetContent side="bottom" className="mx-auto max-w-lg rounded-t-lg px-4 pb-6">
+          <SheetHeader className="text-left"><SheetTitle>{tr("सवार की जगह", "Rider location")} · #{o.number}</SheetTitle></SheetHeader>
+          <div className="py-8 text-center"><Radio className="mx-auto mb-3 size-8 text-muted-foreground" /><p className="font-semibold">{tr("सवार की वर्तमान जगह उपलब्ध नहीं है", "Live rider location unavailable")}</p><p className="mx-auto mt-2 max-w-sm text-sm text-muted-foreground">{tr("इस ऑर्डर के लिए सुरक्षित स्थान साझा करने की सुविधा अभी जुड़ी नहीं है।", "Secure location sharing is not connected for this order yet.")}</p></div>
+          <p className="border-t pt-3 text-sm text-muted-foreground">{tx(o.status)}</p>
+        </SheetContent>
+      </Sheet>
     </div>
   );
 }

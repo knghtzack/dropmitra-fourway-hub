@@ -44,3 +44,7 @@
 # Order photos
 - [x] Show catalogue photos on customer tracking/history, partner orders, rider pickups/history and admin order views.
 - [x] Verify a real saved partner order photo loads at 360px and desktop with no overflow or console errors; other role views share the same display.
+
+# Compact orders and rider tracking
+- [x] Make customer order cards compact and add a Track Rider view with an honest unavailable state; phone layout and button flow verified with a signed-in fixture.
+- [ ] Enable private live GPS sharing — waiting for approval to replace shared demo rider access with individual accounts and assignment-based access.
