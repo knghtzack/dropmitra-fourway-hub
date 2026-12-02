@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
-import { Camera, User, LogOut, Clock, CheckCircle2, Minus, Plus, Search, ShoppingCart, Trash2, Store, LocateFixed, Loader2, ArrowLeft, Phone, ChevronRight, FileText, ShieldCheck, Headset, Pencil, MapPin, Package, Save, ChevronDown, Gift, Truck, Flame } from "lucide-react";
+import { Camera, User, LogOut, Clock, CheckCircle2, Minus, Plus, Search, ShoppingCart, Trash2, Store, LocateFixed, Loader2, ArrowLeft, Phone, ChevronRight, FileText, ShieldCheck, Headset, Pencil, MapPin, Package, Save, Gift, Truck, Flame } from "lucide-react";
 import { Logo, Shell } from "@/components/dm/Shell";
 import { BottomMenu, type BottomTab } from "@/components/dm/BottomMenu";
 import { CustomerFooter } from "@/components/dm/CustomerFooter";
@@ -244,7 +244,7 @@ function CustomerPage() {
         onCart={() => setOpen(true)}
         onAccount={() => setProfileOpen(true)}
       />
-      <ProfileSheet open={profileOpen} onOpenChange={setProfileOpen} />
+      <ProfileSheet open={profileOpen} onOpenChange={setProfileOpen} onOrders={() => { setProfileOpen(false); setView("orders"); window.scrollTo({ top: 0 }); }} />
       {(() => {
         const dp = state.products.find((x) => x.id === detail); const ds = dp && shopOf(dp.shopId);
         const dOff = !dp?.inStock || !ds || !isShopOpen(ds);
@@ -563,7 +563,7 @@ function InfoRow({ icon, label, value, href }: { icon: ReactNode; label: string;
   );
 }
 
-function ProfileSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
+function ProfileSheet({ open, onOpenChange, onOrders }: { open: boolean; onOpenChange: (o: boolean) => void; onOrders: () => void }) {
   const { t: tr } = useLang(); const tx = useTx();
   const { state, update } = useDM();
   const { session, ready } = useSession();
@@ -742,18 +742,9 @@ function ProfileSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (o:
             }}>{busy ? <Loader2 className="animate-spin" /> : <Save />}{tr("सहेजें", "Save")}</Button>
           </div>}
           </section>
-          <details className="group border-b py-4">
-            <summary className="flex cursor-pointer list-none items-center gap-3 [&::-webkit-details-marker]:hidden">
-              <Package className="size-5 text-primary" /><h3 className="flex-1 font-display text-lg font-bold">{tr("मेरे ऑर्डर", "My Orders")}</h3><span className="text-sm text-muted-foreground">{history.length}</span><ChevronDown className="size-4 text-muted-foreground transition-transform group-open:rotate-180" />
-            </summary>
-            {history.length === 0 ? <div className="py-5 text-center"><ShoppingCart className="mx-auto mb-2 size-7 text-muted-foreground" /><p className="text-sm text-muted-foreground">{tr("अभी तक कोई ऑर्डर नहीं।", "No orders yet.")}</p></div>
-              : history.map((o) => (
-                <div key={o.id} className="mt-3 rounded-lg border bg-card p-3 text-sm">
-                  <div className="flex justify-between gap-3 font-semibold"><span>#{o.number}</span><span>{rupee(o.grandTotal)}</span></div><div className="mt-1 flex flex-wrap justify-between gap-2 text-xs text-muted-foreground"><span>{o.items.length} {tr("सामान", "items")}</span><span>{tx(o.status)}</span></div>
-                  <div className="mt-3 border-t pt-3"><OrderItems items={o.items} price="app" /></div>
-                </div>
-              ))}
-          </details>
+          <Button variant="ghost" className="h-auto w-full justify-start gap-3 rounded-none border-b px-0 py-4" onClick={onOrders}>
+            <Package className="size-5 text-primary" /><span className="flex-1 text-left font-display text-lg font-bold">{tr("मेरे ऑर्डर", "My Orders")}</span><span className="text-sm text-muted-foreground">{history.length}</span><ChevronRight className="size-4 text-muted-foreground" />
+          </Button>
             <section className="pt-5">
               <h3 className="mb-1 font-display text-lg font-bold">{tr("मदद और जानकारी", "Help & info")}</h3>
               <div>
