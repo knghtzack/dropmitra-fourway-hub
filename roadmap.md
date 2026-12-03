@@ -47,4 +47,6 @@
 
 # Compact orders and rider tracking
 - [x] Make customer order cards compact and add a Track Rider view with an honest unavailable state; phone layout and button flow verified with a signed-in fixture.
-- [ ] Enable private live GPS sharing — waiting for approval to replace shared demo rider access with individual accounts and assignment-based access.
+- [x] Confirm individual rider accounts instead of shared Rider demo access — approved by the user.
+- [ ] Replace Rider demo access, add authenticated rider assignments and order-scoped live GPS — waiting for permission to use the owner's connected database update tool, because the standard Cloud migration tool targets a different database.
+- [ ] Verify rider sign-in, assigned-delivery GPS sharing, customer tracking and denial of unrelated-account access against the owner's database.
