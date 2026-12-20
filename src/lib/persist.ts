@@ -1,4 +1,4 @@
-import { dmDb } from "./db";
+import { dbEnabled, dmDb } from "./db";
 import type {
   DMState,
   Order,
@@ -196,6 +196,7 @@ function sync<T extends { id: string }>(
 /** Reads the whole app state. Returns null when the database is unreachable
  *  or not yet initialised, so the caller can keep the local copy. */
 export async function loadRemote(): Promise<DMState | null> {
+  if (!dbEnabled) return null;
   const [settings, shops, products, orders, parchis, settlements, threads] = await Promise.all([
     dmDb.from("dm_settings").select("*").eq("id", 1).maybeSingle(),
     dmDb.from("dm_shops").select("*").order("sort", { ascending: true }),
@@ -239,6 +240,7 @@ export async function loadRemote(): Promise<DMState | null> {
 
 /** Writes only what changed between the previous snapshot and the new one. */
 export async function saveRemote(prev: DMState, next: DMState): Promise<void> {
+  if (!dbEnabled) return;
   const jobs: Job[] = [];
   if (settingsKey(prev) !== settingsKey(next))
     jobs.push(dmDb.from("dm_settings").upsert(settingsRow(next)));

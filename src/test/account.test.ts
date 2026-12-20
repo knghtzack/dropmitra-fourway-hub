@@ -4,6 +4,7 @@ import { dmDb } from "@/lib/db";
 import type { User } from "@supabase/supabase-js";
 
 vi.mock("@/lib/db", () => ({
+  dbEnabled: true,
   DB_URL: "https://owner.example.test",
   DB_PUBLISHABLE_KEY: "public-test-key",
   dmDb: { auth: { signUp: vi.fn() }, from: vi.fn() },

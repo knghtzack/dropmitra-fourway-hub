@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { AuthError, type Session, type User } from "@supabase/supabase-js";
-import { dmDb, DB_URL, DB_PUBLISHABLE_KEY } from "@/lib/db";
+import { dbEnabled, dmDb, DB_URL, DB_PUBLISHABLE_KEY } from "@/lib/db";
 
 export const accountClient = dmDb;
 
@@ -19,6 +19,7 @@ export type AccountProfile = {
 
 /** Do not create unreachable accounts while synthetic phone emails need confirmation. */
 export async function signUpAccount(name: string, phone: string, password: string) {
+  if (!dbEnabled) throw new AuthError("DATABASE_NOT_CONFIGURED");
   const response = await fetch(`${DB_URL}/auth/v1/settings`, {
     headers: { apikey: DB_PUBLISHABLE_KEY },
   });

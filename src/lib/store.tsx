@@ -17,6 +17,7 @@ import {
   type Zone,
 } from "./pricing";
 import { loadRemote, saveRemote } from "./persist";
+import { dbEnabled } from "./db";
 import { deliveryRouteKey, validCoordinate, type Coordinate } from "./delivery";
 import {
   acceptPartnerOrder,
@@ -379,6 +380,13 @@ function useDMStore() {
     if (!loaded) return;
     let cancelled = false;
     const local = stateRef.current;
+    if (!dbEnabled) {
+      lastSaved.current = local;
+      dirty.current = false;
+      ready.current = true;
+      setSyncStatus("offline");
+      return;
+    }
     (async () => {
       setSyncStatus("connecting");
       const remote = await loadRemote();
@@ -408,7 +416,7 @@ function useDMStore() {
   }, [loaded]);
 
   useEffect(() => {
-    if (!loaded || !ready.current) return;
+    if (!loaded || !ready.current || !dbEnabled) return;
     const prev = lastSaved.current ?? seed();
     const target = state;
     dirty.current = true;
@@ -432,6 +440,10 @@ function useDMStore() {
   }, [state, loaded]);
 
   const refresh = useCallback(async () => {
+    if (!dbEnabled) {
+      setSyncStatus("offline");
+      return;
+    }
     if (!ready.current || refreshing.current) return;
     refreshing.current = true;
     if (dirty.current) {
