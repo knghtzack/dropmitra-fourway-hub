@@ -3,7 +3,10 @@ import type { DMState, Order } from "./store";
 
 /** Rider totals since the last cash handover to Admin. */
 export function riderHisaab(s: DMState) {
-  const last = Math.max(0, ...s.settlements.filter((x) => x.kind === "rider_cash_handover").map((x) => x.at));
+  const last = Math.max(
+    0,
+    ...s.settlements.filter((x) => x.kind === "rider_cash_handover").map((x) => x.at),
+  );
   const done = s.orders.filter((o) => o.status === "DELIVERED" && (o.deliveredAt ?? 0) > last);
   const base = done.reduce((t, o) => t + o.riderPayout, 0);
   const bonus = riderDailyBonus(done.length);
@@ -12,15 +15,24 @@ export function riderHisaab(s: DMState) {
 }
 
 export const partnerOrderPayout = (o: Order, shopId: string) =>
-  o.items.filter((i) => i.shopId === shopId).reduce((total, item) => total + item.base * item.qty, 0);
+  o.items
+    .filter((i) => i.shopId === shopId)
+    .reduce((total, item) => total + item.base * item.qty, 0);
 
 /** Only completed/out-for-delivery work after the shop's latest payout is payable. */
 export function partnerPayables(s: DMState) {
   return s.shops.map((shop) => {
-    const last = Math.max(0, ...s.settlements.filter((x) => x.kind === "partner_payout" && x.entity === shop.id).map((x) => x.at));
-    const orders = s.orders.filter((o) =>
-      (o.status === "DELIVERED" || o.status === "OUT_FOR_DELIVERY") &&
-      (o.deliveredAt ?? o.createdAt) > last && Boolean(o.sub[shop.id]),
+    const last = Math.max(
+      0,
+      ...s.settlements
+        .filter((x) => x.kind === "partner_payout" && x.entity === shop.id)
+        .map((x) => x.at),
+    );
+    const orders = s.orders.filter(
+      (o) =>
+        (o.status === "DELIVERED" || o.status === "OUT_FOR_DELIVERY") &&
+        (o.deliveredAt ?? o.createdAt) > last &&
+        Boolean(o.sub[shop.id]),
     );
     const amount = orders.reduce((total, order) => total + partnerOrderPayout(order, shop.id), 0);
     return { shop, orders, amount, paid: amount === 0 && last > 0, lastSettlement: last || null };
@@ -54,8 +66,14 @@ export function partnerHisaab(s: DMState, shopId: string, now = Date.now()) {
     delivered,
     today,
     todayDelivered,
-    todayPayout: todayDelivered.reduce((total, order) => total + partnerOrderPayout(order, shopId), 0),
-    lifetimePayout: delivered.reduce((total, order) => total + partnerOrderPayout(order, shopId), 0),
+    todayPayout: todayDelivered.reduce(
+      (total, order) => total + partnerOrderPayout(order, shopId),
+      0,
+    ),
+    lifetimePayout: delivered.reduce(
+      (total, order) => total + partnerOrderPayout(order, shopId),
+      0,
+    ),
     pendingPayout: payable?.amount ?? 0,
     lastSettlement: payable?.lastSettlement ?? null,
     days,

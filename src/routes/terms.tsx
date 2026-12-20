@@ -7,9 +7,17 @@ export const Route = createFileRoute("/terms")({
   head: () => ({
     meta: [
       { title: "DropMitra — नियम और सर्तें" },
-      { name: "description", content: "DropMitra इस्तोमाल करन सों पहलों पढ लीजिए: खाता, ऑर्डर, मूल्य, पहुँचाना, वापसी और ज़िम्मेदारी के नियम।" },
+      {
+        name: "description",
+        content:
+          "DropMitra इस्तोमाल करन सों पहलों पढ लीजिए: खाता, ऑर्डर, मूल्य, पहुँचाना, वापसी और ज़िम्मेदारी के नियम।",
+      },
       { property: "og:title", content: "DropMitra — नियम और सर्तें" },
-      { property: "og:description", content: "DropMitra इस्तोमाल करन सों पहलों पढ लीजिए: खाता, ऑर्डर, मूल्य, पहुँचाना, वापसी और ज़िम्मेदारी के नियम।" },
+      {
+        property: "og:description",
+        content:
+          "DropMitra इस्तोमाल करन सों पहलों पढ लीजिए: खाता, ऑर्डर, मूल्य, पहुँचाना, वापसी और ज़िम्मेदारी के नियम।",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],

@@ -7,9 +7,17 @@ export const Route = createFileRoute("/privacy")({
   head: () => ({
     meta: [
       { title: "DropMitra — गोपनीयता" },
-      { name: "description", content: "DropMitra कोंनसी जानकारी लेता है, उसका इस्तोमाल कोंसों करतों है और आपके अधिकार क्या हैं।" },
+      {
+        name: "description",
+        content:
+          "DropMitra कोंनसी जानकारी लेता है, उसका इस्तोमाल कोंसों करतों है और आपके अधिकार क्या हैं।",
+      },
       { property: "og:title", content: "DropMitra — गोपनीयता" },
-      { property: "og:description", content: "DropMitra कोंनसी जानकारी लेता है, उसका इस्तोमाल कोंसों करतों है और आपके अधिकार क्या हैं।" },
+      {
+        property: "og:description",
+        content:
+          "DropMitra कोंनसी जानकारी लेता है, उसका इस्तोमाल कोंसों करतों है और आपके अधिकार क्या हैं।",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],

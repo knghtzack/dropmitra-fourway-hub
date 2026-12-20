@@ -13,12 +13,27 @@ export const DELIVERY_MILEAGE_KMPL = 45;
 /** Default cart values from which handling / base delivery fees are waived (Admin can change or turn off; null = off). */
 export const FREE_HANDLING_AT = 299;
 export const FREE_DELIVERY_AT = 499;
-export interface FeeRewards { handlingFreeAt: number | null; deliveryFreeAt: number | null }
-export const DEFAULT_FEE_REWARDS: FeeRewards = { handlingFreeAt: FREE_HANDLING_AT, deliveryFreeAt: FREE_DELIVERY_AT };
+export interface FeeRewards {
+  handlingFreeAt: number | null;
+  deliveryFreeAt: number | null;
+}
+export const DEFAULT_FEE_REWARDS: FeeRewards = {
+  handlingFreeAt: FREE_HANDLING_AT,
+  deliveryFreeAt: FREE_DELIVERY_AT,
+};
 
-export interface DistancePricing { distanceKm: number; petrolPricePerLitre: number }
+export interface DistancePricing {
+  distanceKm: number;
+  petrolPricePerLitre: number;
+}
 export function deliveryFuelCost(distanceKm: number, petrolPricePerLitre: number): number {
-  if (!Number.isFinite(distanceKm) || distanceKm < 0 || !Number.isFinite(petrolPricePerLitre) || petrolPricePerLitre <= 0) throw new Error("Invalid delivery pricing inputs");
+  if (
+    !Number.isFinite(distanceKm) ||
+    distanceKm < 0 ||
+    !Number.isFinite(petrolPricePerLitre) ||
+    petrolPricePerLitre <= 0
+  )
+    throw new Error("Invalid delivery pricing inputs");
   return Math.round((distanceKm / DELIVERY_MILEAGE_KMPL) * petrolPricePerLitre * 100) / 100;
 }
 
@@ -78,7 +93,13 @@ export interface Quote {
   petrolPricePerLitre?: number;
 }
 
-export function quote(lines: PriceLine[], zone: Zone, rainSurge: boolean, distance?: DistancePricing, rewards: FeeRewards = DEFAULT_FEE_REWARDS): Quote | null {
+export function quote(
+  lines: PriceLine[],
+  zone: Zone,
+  rainSurge: boolean,
+  distance?: DistancePricing,
+  rewards: FeeRewards = DEFAULT_FEE_REWARDS,
+): Quote | null {
   const type = orderTypeOf(lines);
   if (!type) return null;
   const sum = (t: ShopType | null, k: "appPrice" | "basePrice") =>
@@ -88,13 +109,21 @@ export function quote(lines: PriceLine[], zone: Zone, rainSurge: boolean, distan
   const groceryTotal = sum("grocery", "appPrice");
   const partnerTotal = sum(null, "basePrice");
   const feeBeforeDiscount = handlingFee(itemsTotal, foodTotal, type);
-  const fee = rewards.handlingFreeAt !== null && itemsTotal >= rewards.handlingFreeAt ? 0 : feeBeforeDiscount;
+  const fee =
+    rewards.handlingFreeAt !== null && itemsTotal >= rewards.handlingFreeAt ? 0 : feeBeforeDiscount;
   const surge = rainSurge ? RAIN_SURGE : 0;
   const combined = type === "combined";
-  const baseDelivery = distance ? deliveryFuelCost(distance.distanceKm, distance.petrolPricePerLitre) : combined ? Math.max(COMBINED_DELIVERY_FEE, zone.deliveryFee) : zone.deliveryFee;
+  const baseDelivery = distance
+    ? deliveryFuelCost(distance.distanceKm, distance.petrolPricePerLitre)
+    : combined
+      ? Math.max(COMBINED_DELIVERY_FEE, zone.deliveryFee)
+      : zone.deliveryFee;
   const deliveryFeeBeforeDiscount = baseDelivery + surge;
-  const deliveryFee = (rewards.deliveryFreeAt !== null && itemsTotal >= rewards.deliveryFreeAt ? 0 : baseDelivery) + surge;
-  const riderPayout = (combined ? zone.riderPayout + COMBINED_RIDER_BONUS : zone.riderPayout) + surge;
+  const deliveryFee =
+    (rewards.deliveryFreeAt !== null && itemsTotal >= rewards.deliveryFreeAt ? 0 : baseDelivery) +
+    surge;
+  const riderPayout =
+    (combined ? zone.riderPayout + COMBINED_RIDER_BONUS : zone.riderPayout) + surge;
   const grandTotal = itemsTotal + fee + deliveryFee;
   return {
     type,
@@ -111,7 +140,9 @@ export function quote(lines: PriceLine[], zone: Zone, rainSurge: boolean, distan
     riderPayout,
     profit: grandTotal - partnerTotal - riderPayout,
     groceryBelowMov: type === "grocery_only" && groceryTotal < GROCERY_MOV,
-    ...(distance ? { distanceKm: distance.distanceKm, petrolPricePerLitre: distance.petrolPricePerLitre } : {}),
+    ...(distance
+      ? { distanceKm: distance.distanceKm, petrolPricePerLitre: distance.petrolPricePerLitre }
+      : {}),
   };
 }
 
@@ -132,9 +163,18 @@ export function riderDailyBonus(count: number): number {
 export const rupee = (n: number) => `₹${Math.round(n * 100) / 100}`;
 
 /** Next cart-value reward the customer can unlock, or null when all are unlocked. */
-export function nextReward(itemsTotal: number, rewards: FeeRewards = DEFAULT_FEE_REWARDS): { kind: "handling" | "delivery"; at: number; remaining: number } | null {
-  const tiers = ([["handling", rewards.handlingFreeAt], ["delivery", rewards.deliveryFreeAt]] as const)
-    .filter((t): t is readonly ["handling" | "delivery", number] => t[1] !== null).sort((a, b) => a[1] - b[1]);
+export function nextReward(
+  itemsTotal: number,
+  rewards: FeeRewards = DEFAULT_FEE_REWARDS,
+): { kind: "handling" | "delivery"; at: number; remaining: number } | null {
+  const tiers = (
+    [
+      ["handling", rewards.handlingFreeAt],
+      ["delivery", rewards.deliveryFreeAt],
+    ] as const
+  )
+    .filter((t): t is readonly ["handling" | "delivery", number] => t[1] !== null)
+    .sort((a, b) => a[1] - b[1]);
   const next = tiers.find(([, at]) => itemsTotal < at);
   return next ? { kind: next[0], at: next[1], remaining: next[1] - itemsTotal } : null;
 }

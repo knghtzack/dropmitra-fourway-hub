@@ -10,13 +10,21 @@ export function useSiren(active: boolean, enabled: boolean, eventKey = "") {
     const ac = ctx.current;
     void ac.resume();
     const beep = () => {
-      const o = ac.createOscillator(); const g = ac.createGain();
-      o.frequency.value = 880; o.type = "square"; g.gain.value = 0.2;
-      o.connect(g).connect(ac.destination); o.start(); o.stop(ac.currentTime + 0.4);
+      const o = ac.createOscillator();
+      const g = ac.createGain();
+      o.frequency.value = 880;
+      o.type = "square";
+      g.gain.value = 0.2;
+      o.connect(g).connect(ac.destination);
+      o.start();
+      o.stop(ac.currentTime + 0.4);
     };
     beep();
     const iv = setInterval(beep, 1000);
     const stop = setTimeout(() => clearInterval(iv), SIREN_DURATION_MS);
-    return () => { clearInterval(iv); clearTimeout(stop); };
+    return () => {
+      clearInterval(iv);
+      clearTimeout(stop);
+    };
   }, [active, enabled, eventKey]);
 }

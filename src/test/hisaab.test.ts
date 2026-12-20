@@ -34,7 +34,9 @@ describe("partner settlement and earnings", () => {
   it("a payout settles earlier orders without hiding later payable orders", () => {
     const state = seed();
     state.orders = [deliveredOrder("old", 100, 20), deliveredOrder("new", 200, 30)];
-    state.settlements = [{ id: "pay-1", kind: "partner_payout", entity: "s1", amount: 20, at: 150 }];
+    state.settlements = [
+      { id: "pay-1", kind: "partner_payout", entity: "s1", amount: 20, at: 150 },
+    ];
     const payable = partnerPayables(state).find((p) => p.shop.id === "s1");
     expect(payable?.amount).toBe(30);
     expect(payable?.orders.map((o) => o.id)).toEqual(["new"]);
@@ -43,8 +45,13 @@ describe("partner settlement and earnings", () => {
   it("a settled shop shows zero due until another order is delivered", () => {
     const state = seed();
     state.orders = [deliveredOrder("old", 100, 20)];
-    state.settlements = [{ id: "pay-1", kind: "partner_payout", entity: "s1", amount: 20, at: 150 }];
-    expect(partnerPayables(state).find((p) => p.shop.id === "s1")).toMatchObject({ amount: 0, paid: true });
+    state.settlements = [
+      { id: "pay-1", kind: "partner_payout", entity: "s1", amount: 20, at: 150 },
+    ];
+    expect(partnerPayables(state).find((p) => p.shop.id === "s1")).toMatchObject({
+      amount: 0,
+      paid: true,
+    });
   });
 
   it("today's earnings use delivered orders from the selected shop only", () => {

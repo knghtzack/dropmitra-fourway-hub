@@ -157,7 +157,16 @@ const settingsRow = (s: DMState): Row => ({
 });
 
 const settingsKey = (s: DMState): string =>
-  JSON.stringify([s.zones, s.rainSurge, s.riderOnDuty, s.codLimit, s.nextNumber, s.petrolPricePerLitre, s.broadcasts, s.feeRewards]);
+  JSON.stringify([
+    s.zones,
+    s.rainSurge,
+    s.riderOnDuty,
+    s.codLimit,
+    s.nextNumber,
+    s.petrolPricePerLitre,
+    s.broadcasts,
+    s.feeRewards,
+  ]);
 
 function diff<T extends { id: string }>(prev: T[], next: T[]) {
   const prevMap = new Map(prev.map((r) => [r.id, r]));
@@ -178,7 +187,8 @@ function sync<T extends { id: string }>(
 ): Job[] {
   const { changed, removed } = diff(prev, next);
   const jobs: Job[] = [];
-  if (changed.length) jobs.push(dmDb.from(table).upsert(changed.map((c) => row(c, next.indexOf(c)))));
+  if (changed.length)
+    jobs.push(dmDb.from(table).upsert(changed.map((c) => row(c, next.indexOf(c)))));
   if (removed.length) jobs.push(dmDb.from(table).delete().in("id", removed));
   return jobs;
 }
@@ -195,7 +205,9 @@ export async function loadRemote(): Promise<DMState | null> {
     dmDb.from("dm_settlements").select("*").order("at", { ascending: false }),
     dmDb.from("dm_support_threads").select("*").order("updated_at", { ascending: false }),
   ]);
-  const failed = [settings, shops, products, orders, parchis, settlements, threads].some((r) => r.error);
+  const failed = [settings, shops, products, orders, parchis, settlements, threads].some(
+    (r) => r.error,
+  );
   if (failed || !settings.data) return null;
 
   const s = settings.data as Row;
@@ -213,7 +225,14 @@ export async function loadRemote(): Promise<DMState | null> {
     nextNumber: num(s["next_number"], 1001),
     profile: { name: "", phone: "", zoneId: "z1", landmark: "" },
     petrolPricePerLitre: numOrNull(s["petrol_price_per_litre"]),
-    feeRewards: (() => { const r = (s["fee_rewards"] ?? {}) as Record<string, unknown>; const t = (v: unknown, d: number) => (v === null ? null : numOrNull(v) ?? d); return { handlingFreeAt: t(r["handlingFreeAt"], 299), deliveryFreeAt: t(r["deliveryFreeAt"], 499) }; })(),
+    feeRewards: (() => {
+      const r = (s["fee_rewards"] ?? {}) as Record<string, unknown>;
+      const t = (v: unknown, d: number) => (v === null ? null : (numOrNull(v) ?? d));
+      return {
+        handlingFreeAt: t(r["handlingFreeAt"], 299),
+        deliveryFreeAt: t(r["deliveryFreeAt"], 499),
+      };
+    })(),
     supportThreads: arr<Row>(threads.data).map(threadFrom),
   };
 }
@@ -221,7 +240,8 @@ export async function loadRemote(): Promise<DMState | null> {
 /** Writes only what changed between the previous snapshot and the new one. */
 export async function saveRemote(prev: DMState, next: DMState): Promise<void> {
   const jobs: Job[] = [];
-  if (settingsKey(prev) !== settingsKey(next)) jobs.push(dmDb.from("dm_settings").upsert(settingsRow(next)));
+  if (settingsKey(prev) !== settingsKey(next))
+    jobs.push(dmDb.from("dm_settings").upsert(settingsRow(next)));
   jobs.push(...sync("dm_shops", prev.shops, next.shops, shopRow));
   jobs.push(...sync("dm_products", prev.products, next.products, productRow));
   jobs.push(...sync("dm_orders", prev.orders, next.orders, orderRow));

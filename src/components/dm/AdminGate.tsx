@@ -15,22 +15,35 @@ export function AdminGate({ children }: { children: ReactNode }) {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    if (!session) { setIsAdmin(null); return; }
+    if (!session) {
+      setIsAdmin(null);
+      return;
+    }
     let active = true;
     setIsAdmin(null);
-    void accountClient.rpc("has_role", { _user_id: session.user.id, _role: "admin" }).then(({ data, error: e }) => {
-      if (active) setIsAdmin(!e && data === true);
-    });
-    return () => { active = false; };
+    void accountClient
+      .rpc("has_role", { _user_id: session.user.id, _role: "admin" })
+      .then(({ data, error: e }) => {
+        if (active) setIsAdmin(!e && data === true);
+      });
+    return () => {
+      active = false;
+    };
   }, [session]);
 
   const signIn = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
     const digits = phone.replace(/\D/g, "").slice(-10);
-    if (digits.length !== 10) { setError("Enter a 10-digit mobile number."); return; }
+    if (digits.length !== 10) {
+      setError("Enter a 10-digit mobile number.");
+      return;
+    }
     setBusy(true);
-    const { error: err } = await accountClient.auth.signInWithPassword({ email: phoneToEmail(digits), password });
+    const { error: err } = await accountClient.auth.signInWithPassword({
+      email: phoneToEmail(digits),
+      password,
+    });
     setBusy(false);
     if (err) setError("Wrong mobile number or password.");
   };
@@ -38,7 +51,11 @@ export function AdminGate({ children }: { children: ReactNode }) {
   const signOut = () => void accountClient.auth.signOut();
 
   if (!ready || (session && isAdmin === null)) {
-    return <div className="grid min-h-screen place-items-center text-muted-foreground">Checking access…</div>;
+    return (
+      <div className="grid min-h-screen place-items-center text-muted-foreground">
+        Checking access…
+      </div>
+    );
   }
 
   if (session && isAdmin) {
@@ -51,20 +68,47 @@ export function AdminGate({ children }: { children: ReactNode }) {
         <h1 className="text-xl font-bold">DropMitra Admin</h1>
         {session ? (
           <div className="mt-4 space-y-4">
-            <p role="alert" className="text-sm text-destructive">This account does not have admin access.</p>
-            <Button className="w-full" variant="outline" onClick={signOut}>Log out and use another account</Button>
+            <p role="alert" className="text-sm text-destructive">
+              This account does not have admin access.
+            </p>
+            <Button className="w-full" variant="outline" onClick={signOut}>
+              Log out and use another account
+            </Button>
           </div>
         ) : (
           <form onSubmit={signIn} className="mt-4 space-y-3">
-            <p className="text-sm text-muted-foreground">Sign in with your admin mobile number and password.</p>
-            <label className="block text-sm font-medium">Mobile number
-              <Input className="mt-1" inputMode="numeric" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="10-digit number" />
+            <p className="text-sm text-muted-foreground">
+              Sign in with your admin mobile number and password.
+            </p>
+            <label className="block text-sm font-medium">
+              Mobile number
+              <Input
+                className="mt-1"
+                inputMode="numeric"
+                autoComplete="tel"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                placeholder="10-digit number"
+              />
             </label>
-            <label className="block text-sm font-medium">Password
-              <Input className="mt-1" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+            <label className="block text-sm font-medium">
+              Password
+              <Input
+                className="mt-1"
+                type="password"
+                autoComplete="current-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+              />
             </label>
-            {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-            <Button type="submit" className="w-full" disabled={busy}>{busy ? "Signing in…" : "Sign in"}</Button>
+            {error && (
+              <p role="alert" className="text-sm text-destructive">
+                {error}
+              </p>
+            )}
+            <Button type="submit" className="w-full" disabled={busy}>
+              {busy ? "Signing in…" : "Sign in"}
+            </Button>
           </form>
         )}
       </div>
